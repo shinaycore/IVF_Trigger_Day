@@ -1,0 +1,5 @@
+outs:
+- md5: cf1191805aac4133fe11ec40ebc93b26
+  size: 46438
+  hash: md5
+  path: Trigger_day_prediction.xlsx

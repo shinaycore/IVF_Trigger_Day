@@ -1,0 +1,5 @@
+outs:
+- md5: 8c319bd33d6937f92eb1f242b062e2a2
+  size: 2204
+  hash: md5
+  path: tuned_decision_tree.pkl
