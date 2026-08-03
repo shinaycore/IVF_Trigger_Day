@@ -1,0 +1,49 @@
+schema: '2.0'
+stages:
+  preprocess:
+    cmd: python src/preprocess.py
+    deps:
+    - path: Dataset/Trigger_day_prediction.csv
+      hash: md5
+      md5: 0fae3854596a88ea2bdf08419e07bb91
+      size: 25483
+    - path: src/preprocess.py
+      hash: md5
+      md5: 5e499b98fb89cdf1532e19acf66f7977
+      size: 990
+    params:
+      params.yaml:
+        preprocess:
+          dataset_path: Dataset/Trigger_day_prediction.csv
+          output_path: Dataset/df_pre_processed.csv
+    outs:
+    - path: Dataset/df_pre_processed.csv
+      hash: md5
+      md5: c6ca0d426af352fa8d3160e19d98a0b9
+      size: 43803
+  train:
+    cmd: python src/train.py
+    deps:
+    - path: Dataset/df_pre_processed.csv
+      hash: md5
+      md5: c6ca0d426af352fa8d3160e19d98a0b9
+      size: 43803
+    - path: src/train.py
+      hash: md5
+      md5: f56cf0fbce13df2c63674f7e6596f19f
+      size: 2414
+    params:
+      params.yaml:
+        train:
+          target_col: Trigger_Recommended (0/1)
+          test_size: 0.2
+          random_state: 42
+    outs:
+    - path: models/tuned_decision_tree.pkl
+      hash: md5
+      md5: ca2319baa94a34b2668961cae0e36efa
+      size: 2204
+    - path: models/tuned_xgboost.pkl
+      hash: md5
+      md5: 1630679f7ca702c70779aa995fa66246
+      size: 165162

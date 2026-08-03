@@ -1,0 +1,8 @@
+preprocess:
+  dataset_path: Dataset/Trigger_day_prediction.csv
+  output_path: Dataset/df_pre_processed.csv
+
+train:
+  target_col: Trigger_Recommended (0/1)
+  test_size: 0.20
+  random_state: 42

@@ -1,0 +1,21 @@
+stages:
+  preprocess:
+    cmd: python src/preprocess.py
+    deps:
+      - src/preprocess.py
+      - Dataset/Trigger_day_prediction.csv
+    params:
+      - preprocess
+    outs:
+      - Dataset/df_pre_processed.csv
+
+  train:
+    cmd: python src/train.py
+    deps:
+      - src/train.py
+      - Dataset/df_pre_processed.csv
+    params:
+      - train
+    outs:
+      - models/tuned_decision_tree.pkl
+      - models/tuned_xgboost.pkl

@@ -1,5 +1,0 @@
-outs:
-- md5: 0fae3854596a88ea2bdf08419e07bb91
-  size: 25483
-  hash: md5
-  path: Trigger_day_prediction.csv
