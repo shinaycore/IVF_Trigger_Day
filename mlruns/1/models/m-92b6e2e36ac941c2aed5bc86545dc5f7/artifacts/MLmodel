@@ -1,0 +1,22 @@
+artifact_path: file:c:/Users/shinay/Documents/project_330/IVF_Trigger_Day/src/mlruns/1/models/m-92b6e2e36ac941c2aed5bc86545dc5f7/artifacts
+flavors:
+  python_function:
+    data: model.ubj
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.xgboost
+    python_version: 3.14.6
+  xgboost:
+    code: null
+    data: model.ubj
+    model_class: xgboost.sklearn.XGBClassifier
+    model_format: ubj
+    xgb_version: 3.3.0
+mlflow_version: 3.14.0
+model_id: m-92b6e2e36ac941c2aed5bc86545dc5f7
+model_size_bytes: 83744
+model_uuid: m-92b6e2e36ac941c2aed5bc86545dc5f7
+prompts: null
+run_id: d5024689e9aa4d55b29de7d3431ac326
+utc_time_created: '2026-07-30 15:18:36.264265'

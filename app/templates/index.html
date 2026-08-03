@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IVF Trigger Day Prediction</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #282A36;
+    --card: #44475A;
+    --card-2: #3B3E52;
+    --border: #6272A4;
+    --text: #F8F8F2;
+    --muted: #BFBFD1;
+    --purple: #BD93F9;
+    --cyan: #8BE9FD;
+    --green: #50FA7B;
+    --red: #FF5555;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "IBM Plex Sans", sans-serif;
+    line-height: 1.5;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 20px;
+  }
+
+  .header {
+    margin-bottom: 24px;
+  }
+
+  .header h1 {
+    margin: 0 0 6px;
+    font-size: 1.9rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .header p {
+    margin: 0;
+    color: var(--muted);
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .25);
+  }
+
+  fieldset {
+    border: none;
+    margin: 0 0 22px;
+    padding: 0;
+  }
+
+  legend {
+    font-size: .8rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--purple);
+    margin-bottom: 12px;
+    padding: 0;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px 18px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .field.full {
+    grid-column: 1 / -1;
+  }
+
+  label {
+    margin-bottom: 6px;
+    color: var(--cyan);
+    font-size: .88rem;
+    font-weight: 500;
+  }
+
+  label .unit {
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  input, select {
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 11px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 15px;
+    font-family: inherit;
+    width: 100%;
+  }
+
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--purple);
+    box-shadow: 0 0 0 3px rgba(189, 147, 249, .2);
+  }
+
+  input:invalid:not(:placeholder-shown) {
+    border-color: var(--red);
+  }
+
+  select {
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, var(--cyan) 50%),
+                       linear-gradient(135deg, var(--cyan) 50%, transparent 50%);
+    background-position: calc(100% - 20px) center, calc(100% - 15px) center;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+    cursor: pointer;
+  }
+
+  .actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 8px;
+  }
+
+  button, .reset {
+    flex: 1;
+    padding: 13px;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-weight: 600;
+    font-size: 15px;
+    font-family: inherit;
+    cursor: pointer;
+    text-decoration: none;
+    text-align: center;
+    transition: filter .15s ease;
+  }
+
+  button {
+    background: var(--purple);
+    color: #282A36;
+  }
+
+  button:hover:not(:disabled) {
+    filter: brightness(1.1);
+  }
+
+  button:disabled {
+    opacity: .7;
+    cursor: not-allowed;
+  }
+
+  .reset {
+    background: var(--card-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .reset:hover {
+    filter: brightness(1.15);
+  }
+
+  .summary {
+    margin-top: 28px;
+    padding: 22px;
+    background: var(--card-2);
+    border-radius: 10px;
+    border-left: 5px solid var(--purple);
+  }
+
+  .summary h2 {
+    margin: 0 0 16px;
+    font-size: 1.2rem;
+  }
+
+  .summary-row {
+    margin-bottom: 16px;
+  }
+
+  .summary-row:last-child {
+    margin-bottom: 0;
+  }
+
+  .summary-label {
+    display: block;
+    font-size: .78rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: .9rem;
+  }
+
+  .badge.good {
+    background: rgba(80, 250, 123, .15);
+    color: var(--green);
+  }
+
+  .badge.bad {
+    background: rgba(255, 85, 85, .15);
+    color: var(--red);
+  }
+
+  .progress {
+    height: 12px;
+    background: #2e3040;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .progress .fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--purple), var(--cyan));
+    transition: width .4s ease;
+  }
+
+  .progress-value {
+    display: block;
+    margin-top: 6px;
+    font-family: "IBM Plex Mono", monospace;
+    color: var(--muted);
+    font-size: .85rem;
+  }
+
+  .model-name {
+    font-family: "IBM Plex Mono", monospace;
+    color: var(--text);
+  }
+
+  .error {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    background: rgba(255, 85, 85, .12);
+    border-left: 4px solid var(--red);
+    padding: 12px 14px;
+    border-radius: var(--radius-sm);
+    margin-bottom: 18px;
+    font-size: .92rem;
+  }
+
+  .footer {
+    margin-top: 20px;
+    color: var(--muted);
+    font-size: .82rem;
+    line-height: 1.6;
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+  }
+
+  @media (max-width: 640px) {
+    .grid { grid-template-columns: 1fr; }
+    .actions { flex-direction: column; }
+    .container { padding: 24px 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header class="header">
+    <h1>🧬 IVF Trigger Day Prediction</h1>
+    <p>Machine learning decision-support dashboard</p>
+  </header>
+
+  <main class="card">
+
+    {% if error %}
+    <div class="error" role="alert">
+      <span>⚠️</span>
+      <span>{{ error }}</span>
+    </div>
+    {% endif %}
+
+    <form method="POST" id="prediction-form">
+
+      <fieldset>
+        <legend>Patient Profile</legend>
+        <div class="grid">
+          <div class="field">
+            <label for="age">Age <span class="unit">(years)</span></label>
+            <input type="number" id="age" name="age" min="18" max="55" step="1" required
+                   value="{{ form_values.get('age', '') }}">
+          </div>
+          <div class="field">
+            <label for="amh">AMH <span class="unit">(ng/mL)</span></label>
+            <input type="number" id="amh" name="amh" min="0" max="20" step="any" required
+                   value="{{ form_values.get('amh', '') }}">
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Cycle Monitoring</legend>
+        <div class="grid">
+          <div class="field">
+            <label for="day">Cycle Day</label>
+            <input type="number" id="day" name="day" min="1" max="30" step="1" required
+                   value="{{ form_values.get('day', '') }}">
+          </div>
+          <div class="field">
+            <label for="follicle_count">Follicle Count</label>
+            <input type="number" id="follicle_count" name="follicle_count" min="0" max="60" step="1" required
+                   value="{{ form_values.get('follicle_count', '') }}">
+          </div>
+          <div class="field">
+            <label for="follicle_size">Avg. Follicle Size <span class="unit">(mm)</span></label>
+            <input type="number" id="follicle_size" name="follicle_size" min="0" max="40" step="any" required
+                   value="{{ form_values.get('follicle_size', '') }}">
+          </div>
+          <div class="field">
+            <label for="estradiol">Estradiol <span class="unit">(pg/mL)</span></label>
+            <input type="number" id="estradiol" name="estradiol" min="0" step="any" required
+                   value="{{ form_values.get('estradiol', '') }}">
+          </div>
+          <div class="field full">
+            <label for="progesterone">Progesterone <span class="unit">(ng/mL)</span></label>
+            <input type="number" id="progesterone" name="progesterone" min="0" step="any" required
+                   value="{{ form_values.get('progesterone', '') }}">
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Model</legend>
+        <div class="grid">
+          <div class="field full">
+            <label for="model">Prediction Model</label>
+            <select id="model" name="model">
+              <option value="dt">Tuned Decision Tree</option>
+              <option value="xgb">Tuned XGBoost</option>
+            </select>
+          </div>
+        </div>
+      </fieldset>
+
+      <div class="actions">
+        <button id="predict" type="submit">Run Prediction</button>
+        <a class="reset" href="/">Clear</a>
+      </div>
+    </form>
+
+    {% if prediction %}
+    <section class="summary" aria-live="polite">
+      <h2>Prediction Summary</h2>
+
+      <div class="summary-row">
+        <span class="summary-label">Status</span>
+        {% if prediction == "Trigger Recommended" %}
+          <span class="badge good">{{ prediction }}</span>
+        {% else %}
+          <span class="badge bad">{{ prediction }}</span>
+        {% endif %}
+      </div>
+
+      <div class="summary-row">
+        <span class="summary-label">Confidence</span>
+        <div class="progress">
+          <div class="fill" style="width: {{ probability if probability else 0 }}%;"></div>
+        </div>
+        <span class="progress-value">{{ probability if probability else 0 }}%</span>
+      </div>
+
+      <div class="summary-row">
+        <span class="summary-label">Model Used</span>
+        <span class="model-name">{{ model_name if model_name else "Loaded Model" }}</span>
+      </div>
+    </section>
+    {% endif %}
+
+    <div class="footer">
+      <strong>Disclaimer:</strong> This application demonstrates a machine learning workflow for IVF trigger day
+      prediction. It is intended for educational and portfolio purposes only and must not be used for clinical
+      decision making.
+    </div>
+
+  </main>
+</div>
+
+<script>
+  document.getElementById('prediction-form').addEventListener('submit', function () {
+    var btn = document.getElementById('predict');
+    btn.textContent = 'Predicting…';
+    btn.disabled = true;
+  });
+</script>
+</body>
+</html>

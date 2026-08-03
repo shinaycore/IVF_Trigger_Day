@@ -1,0 +1,12 @@
+# for dataSet
+*.xlsx
+*.csv
+*.env
+
+
+#directories
+.venv
+plots
+
+# some other stuff
+notebook.ipynb
