@@ -397,6 +397,64 @@
     </section>
     {% endif %}
 
+    <hr style="margin:30px 0;border-color:#6272A4;">
+
+<h2 style="color:#8BE9FD;">📊 MLOps Monitoring</h2>
+
+<div style="
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+gap:15px;
+margin-top:20px;
+">
+
+<a href="{{ grafana_url }}"
+target="_blank"
+style="
+background:#F46800;
+padding:18px;
+border-radius:12px;
+text-align:center;
+text-decoration:none;
+color:white;
+font-weight:bold;
+font-size:17px;
+">
+📈 Open Grafana Dashboard
+</a>
+
+<a href="{{ prometheus_url }}"
+target="_blank"
+style="
+background:#E6522C;
+padding:18px;
+border-radius:12px;
+text-align:center;
+text-decoration:none;
+color:white;
+font-weight:bold;
+font-size:17px;
+">
+🔍 Open Prometheus
+</a>
+
+<a href="{{ metrics_url }}"
+target="_blank"
+style="
+background:#3B82F6;
+padding:18px;
+border-radius:12px;
+text-align:center;
+text-decoration:none;
+color:white;
+font-weight:bold;
+font-size:17px;
+">
+📄 View Metrics
+</a>
+
+</div>
+
     <div class="footer">
       <strong>Disclaimer:</strong> This application demonstrates a machine learning workflow for IVF trigger day
       prediction. It is intended for educational and portfolio purposes only and must not be used for clinical

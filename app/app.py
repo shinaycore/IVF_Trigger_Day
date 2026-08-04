@@ -3,6 +3,7 @@ import joblib
 import pandas as pd
 import os
 import time
+import numpy as np
 
 from prometheus_client import (
     Counter,
@@ -59,18 +60,13 @@ prediction_confidence = Gauge(
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-MODEL_NAME = "tuned_decision_tree.pkl"
-# MODEL_NAME = "tuned_xgboost.pkl"
-
-MODEL_PATH = os.path.join(BASE_DIR, "models", MODEL_NAME)
-
-artifact = joblib.load(MODEL_PATH)
-
-model = artifact["model"]
-FEATURE_COLUMNS = artifact["feature_columns"]
-
-print(f"Loaded model: {artifact['model_name']}")
-print("Expected features:", FEATURE_COLUMNS)
+MODEL_PATHS = {
+    "dt": os.path.join(BASE_DIR, "models", "tuned_decision_tree.pkl"),
+    "xgb": os.path.join(BASE_DIR, "models", "tuned_xgboost.pkl"),
+}
+ARTIFACTS = {key: joblib.load(path) for key, path in MODEL_PATHS.items()}
+for artifact in ARTIFACTS.values():
+    print(f"Loaded model: {artifact['model_name']}")
 
 # ======================================================
 # Routes
@@ -83,6 +79,7 @@ def index():
     probability = None
     error = None
     form_values = {}
+    artifact = ARTIFACTS["dt"]
 
     if request.method == "POST":
 
@@ -99,7 +96,14 @@ def index():
                 "follicle_count": request.form["follicle_count"],
                 "estradiol": request.form["estradiol"],
                 "progesterone": request.form["progesterone"],
+                "model": request.form.get("model", "dt"),
             }
+
+            if form_values["model"] not in ARTIFACTS:
+                raise ValueError("Unknown model selection.")
+            artifact = ARTIFACTS[form_values["model"]]
+            model = artifact["model"]
+            feature_columns = artifact["feature_columns"]
 
             input_data = {
                 "Age": float(form_values["age"]),
@@ -113,8 +117,16 @@ def index():
 
             input_df = pd.DataFrame([input_data])
 
+            # Keep online inputs consistent with the training data transformations.
+            preprocessing = artifact.get(
+                "preprocessing",
+                {"log1p_columns": ["Follicle_Count", "Estradiol_pg_mL"]},
+            )
+            for column in preprocessing["log1p_columns"]:
+                input_df[column] = np.log1p(input_df[column])
+
             # Maintain the same feature order used during training
-            input_df = input_df[FEATURE_COLUMNS]
+            input_df = input_df[feature_columns]
 
             pred = model.predict(input_df)[0]
 
@@ -152,7 +164,11 @@ def index():
         probability=probability,
         error=error,
         form_values=form_values,
-        model_name=artifact["model_name"]
+        model_name=artifact["model_name"],
+
+        prometheus_url="http://localhost:9090",
+        grafana_url="http://localhost:3000",
+        metrics_url="http://localhost:5000/metrics"
     )
 
 # ======================================================

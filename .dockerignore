@@ -1,8 +1,23 @@
+# Virtual environments
+.venv/
 venv/
-.env
-.git/
+
+# Python
 __pycache__/
-.ipynb_checkpoints/
-*.pyc
-*.xlsx
-*.csv
+*.py[cod]
+
+.git/
+.vscode/
+.idea/
+
+# Jupyter
+*.ipynb
+
+# MLflow
+mlruns/
+mlflow.db
+
+# Project artifacts
+Dataset/
+plots/
+logs/

@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ML-Based IVF Trigger Day Decision Support System</title>
+<style>
+  :root{
+    --navy-900:#050b1a;
+    --navy-800:#0a1630;
+    --navy-700:#101f42;
+    --navy-600:#16295a;
+    --navy-border: rgba(120,160,255,0.14);
+    --white:#f5f8ff;
+    --white-dim: rgba(245,248,255,0.62);
+    --white-faint: rgba(245,248,255,0.38);
+    --teal:#2dd4bf;
+    --teal-soft: rgba(45,212,191,0.16);
+    --teal-line: rgba(45,212,191,0.35);
+    --amber:#f0b94d;
+    --danger:#f0716a;
+    --font-display: 'Sora', 'Segoe UI', system-ui, sans-serif;
+    --font-body: 'Inter', 'Segoe UI', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Consolas', monospace;
+  }
+
+  .vertical-pipeline{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:0;
+    width:100%;
+    max-width:650px;
+    margin:auto;
+}
+
+.vertical-pipeline .pipe-step{
+    display:flex;
+    align-items:center;
+    width:100%;
+    gap:18px;
+}
+
+.vertical-pipeline .pipe-node{
+    width:60px;
+    height:60px;
+    border-radius:50%;
+    background:#1E293B;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:24px;
+    flex-shrink:0;
+    border:2px solid #2DD4BF;
+}
+
+.vertical-pipeline .pipe-body{
+    flex:1;
+    padding:18px;
+    border-radius:14px;
+    background:#111827;
+    border:1px solid rgba(45,212,191,.3);
+}
+
+.vertical-pipeline .pipe-body h4{
+    margin:0;
+    font-size:18px;
+}
+
+.vertical-pipeline .pipe-connector{
+    width:4px;
+    height:28px;
+    background:linear-gradient(
+        to bottom,
+        #2DD4BF,
+        rgba(45,212,191,.2)
+    );
+    margin:4px 0;
+}
+  @font-face{ font-family:'Sora'; src:local('Sora'); }
+
+  *{ box-sizing:border-box; margin:0; padding:0; }
+
+  html,body{
+    height:100%;
+    background:
+      radial-gradient(circle at 15% 12%, rgba(45,212,191,0.10), transparent 42%),
+      radial-gradient(circle at 85% 85%, rgba(60,100,220,0.16), transparent 45%),
+      linear-gradient(160deg, var(--navy-900) 0%, var(--navy-800) 55%, var(--navy-900) 100%);
+    color:var(--white);
+    font-family:var(--font-body);
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ===== Deck shell ===== */
+  #deck{
+    position:relative;
+    width:100vw;
+    height:100vh;
+  }
+
+  .slide{
+    position:absolute;
+    inset:0;
+    display:flex;
+    flex-direction:column;
+    padding:clamp(28px,5vw,80px) clamp(28px,7vw,120px);
+    opacity:0;
+    transform:translateX(40px) scale(0.985);
+    pointer-events:none;
+    transition:opacity .55s cubic-bezier(.22,.61,.36,1), transform .55s cubic-bezier(.22,.61,.36,1);
+    overflow-y:auto;
+  }
+  .slide::-webkit-scrollbar{ width:6px; }
+  .slide::-webkit-scrollbar-thumb{ background:var(--navy-border); border-radius:4px; }
+
+  .slide.active{
+    opacity:1;
+    transform:translateX(0) scale(1);
+    pointer-events:auto;
+    z-index:2;
+  }
+  .slide.prev{
+    opacity:0;
+    transform:translateX(-40px) scale(0.985);
+  }
+
+  .eyebrow{
+    display:inline-flex;
+    align-items:center;
+    gap:10px;
+    font-family:var(--font-mono);
+    font-size:12.5px;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:var(--teal);
+    margin-bottom:18px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:22px; height:1px;
+    background:var(--teal);
+    display:inline-block;
+  }
+
+  h1.slide-title, h2.slide-title{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:clamp(28px,3.6vw,48px);
+    line-height:1.08;
+    letter-spacing:-0.01em;
+    color:var(--white);
+    margin-bottom:8px;
+  }
+  .slide-sub{
+    font-size:clamp(14px,1.3vw,17px);
+    color:var(--white-dim);
+    max-width:760px;
+    margin-bottom:clamp(24px,3vw,40px);
+    font-weight:400;
+  }
+
+  .grow{ flex:1; min-height:0; }
+
+  /* ===== Reusable card ===== */
+  .card{
+    background:linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.015));
+    border:1px solid var(--navy-border);
+    border-radius:16px;
+    padding:22px 24px;
+    position:relative;
+    backdrop-filter:blur(6px);
+  }
+  .card-icon{
+    width:38px; height:38px;
+    border-radius:10px;
+    background:var(--teal-soft);
+    border:1px solid var(--teal-line);
+    display:flex; align-items:center; justify-content:center;
+    font-size:18px;
+    color:var(--teal);
+    margin-bottom:14px;
+  }
+  .card h3{
+    font-family:var(--font-display);
+    font-size:16px;
+    font-weight:600;
+    margin-bottom:6px;
+    color:var(--white);
+  }
+  .card p{
+    font-size:13.5px;
+    color:var(--white-dim);
+    line-height:1.55;
+  }
+
+  /* stagger-in animation applied when slide becomes active */
+  .stagger > *{
+    opacity:0;
+    transform:translateY(16px);
+    animation:riseIn .6s cubic-bezier(.22,.61,.36,1) forwards;
+  }
+  .slide.active .stagger > *{ animation-play-state:running; }
+  @keyframes riseIn{ to{ opacity:1; transform:translateY(0); } }
+  .stagger > *:nth-child(1){ animation-delay:.05s; }
+  .stagger > *:nth-child(2){ animation-delay:.12s; }
+  .stagger > *:nth-child(3){ animation-delay:.19s; }
+  .stagger > *:nth-child(4){ animation-delay:.26s; }
+  .stagger > *:nth-child(5){ animation-delay:.33s; }
+  .stagger > *:nth-child(6){ animation-delay:.40s; }
+  .stagger > *:nth-child(7){ animation-delay:.47s; }
+  .stagger > *:nth-child(8){ animation-delay:.54s; }
+  .stagger > *:nth-child(9){ animation-delay:.61s; }
+
+  /* ===== Grids ===== */
+  .grid{ display:grid; gap:16px; }
+  .grid-2{ grid-template-columns:1fr 1fr; }
+  .grid-3{ grid-template-columns:repeat(3,1fr); }
+  .grid-4{ grid-template-columns:repeat(4,1fr); }
+
+  /* ===== Chip / pill list ===== */
+  .chip-row{ display:flex; flex-wrap:wrap; gap:10px; }
+  .chip{
+    display:inline-flex; align-items:center; gap:8px;
+    padding:8px 16px;
+    border-radius:999px;
+    border:1px solid var(--navy-border);
+    background:rgba(255,255,255,0.03);
+    font-size:13px;
+    color:var(--white-dim);
+    font-family:var(--font-mono);
+  }
+  .chip .dot{ width:6px; height:6px; border-radius:50%; background:var(--teal); }
+
+  /* ===== List with icon markers ===== */
+  ul.icon-list{ list-style:none; }
+  ul.icon-list li{
+    display:flex; gap:12px; align-items:flex-start;
+    padding:10px 0;
+    border-bottom:1px solid var(--navy-border);
+    font-size:14.5px;
+    color:var(--white-dim);
+  }
+  ul.icon-list li:last-child{ border-bottom:none; }
+  ul.icon-list li .marker{
+    flex:0 0 22px; height:22px; margin-top:1px;
+    border-radius:6px;
+    background:var(--teal-soft);
+    color:var(--teal);
+    display:flex; align-items:center; justify-content:center;
+    font-size:12px;
+  }
+
+  /* ===== Risk / warning list (slide 2) ===== */
+  .risk-item .marker{ background:rgba(240,113,106,0.14); color:var(--danger); }
+
+  /* ===== Title slide ===== */
+  #slide-0{ justify-content:center; }
+  .hero-wrap{ display:flex; flex-direction:column; align-items:flex-start; gap:26px; max-width:900px; }
+  .hero-badge{
+    display:inline-flex; align-items:center; gap:10px;
+    padding:7px 16px 7px 10px;
+    border-radius:999px;
+    background:rgba(45,212,191,0.08);
+    border:1px solid var(--teal-line);
+    font-family:var(--font-mono);
+    font-size:12px;
+    letter-spacing:.08em;
+    color:var(--teal);
+  }
+  .hero-badge .pulse{
+    width:8px; height:8px; border-radius:50%;
+    background:var(--teal);
+    box-shadow:0 0 0 0 rgba(45,212,191,0.6);
+    animation:pulse 2s infinite;
+  }
+  @keyframes pulse{
+    0%{ box-shadow:0 0 0 0 rgba(45,212,191,0.55); }
+    70%{ box-shadow:0 0 0 10px rgba(45,212,191,0); }
+    100%{ box-shadow:0 0 0 0 rgba(45,212,191,0); }
+  }
+  .hero-title{
+    font-family:var(--font-display);
+    font-weight:800;
+    font-size:clamp(34px,5.4vw,68px);
+    line-height:1.04;
+    letter-spacing:-0.02em;
+    background:linear-gradient(100deg, #ffffff 20%, #bcd4ff 55%, var(--teal) 100%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+  .hero-sub{
+    font-size:clamp(15px,1.5vw,19px);
+    color:var(--white-dim);
+    max-width:620px;
+    line-height:1.5;
+  }
+  .hero-meta-row{ display:flex; gap:40px; flex-wrap:wrap; margin-top:6px; }
+  .hero-meta-row .meta-label{ font-family:var(--font-mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--white-faint); margin-bottom:6px; }
+  .hero-meta-row .meta-value{ font-size:15px; font-weight:600; color:var(--white); }
+
+  .tech-marquee{
+    margin-top:8px;
+    display:flex; flex-wrap:wrap; gap:10px;
+  }
+  .tech-pill{
+    padding:8px 14px;
+    border-radius:9px;
+    background:rgba(255,255,255,0.04);
+    border:1px solid var(--navy-border);
+    font-family:var(--font-mono);
+    font-size:12.5px;
+    color:var(--white-dim);
+    transition:border-color .25s, color .25s, transform .25s;
+  }
+  .tech-pill:hover{ border-color:var(--teal-line); color:var(--teal); transform:translateY(-2px); }
+
+  /* ===== Metric tiles (objectives / success criteria) ===== */
+  .metric-tile{
+    border-radius:16px;
+    border:1px solid var(--navy-border);
+    background:linear-gradient(160deg, rgba(45,212,191,0.07), rgba(255,255,255,0.015));
+    padding:20px;
+    text-align:left;
+  }
+  .metric-tile .metric-num{
+    font-family:var(--font-display);
+    font-size:clamp(26px,2.6vw,34px);
+    font-weight:700;
+    color:var(--teal);
+    line-height:1;
+    margin-bottom:8px;
+  }
+  .metric-tile .metric-label{ font-size:13px; color:var(--white-dim); line-height:1.4; }
+
+  /* ===== Section split layout ===== */
+  .split{ display:grid; grid-template-columns:1.05fr 1fr; gap:32px; align-items:stretch; }
+
+  /* ===== Table (model evaluation) ===== */
+  .table-wrap{
+    border:1px solid var(--navy-border);
+    border-radius:16px;
+    overflow:hidden;
+  }
+  table.eval-table{ width:100%; border-collapse:collapse; font-size:13.5px; }
+  table.eval-table thead th{
+    text-align:left;
+    padding:14px 16px;
+    background:rgba(255,255,255,0.04);
+    font-family:var(--font-mono);
+    font-size:11.5px;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--white-faint);
+    border-bottom:1px solid var(--navy-border);
+  }
+  table.eval-table td{
+    padding:13px 16px;
+    border-bottom:1px solid var(--navy-border);
+    color:var(--white-dim);
+  }
+  table.eval-table tr:last-child td{ border-bottom:none; }
+  table.eval-table tr.highlight td{ background:rgba(45,212,191,0.06); color:var(--white); font-weight:600; }
+  table.eval-table td.placeholder{ font-family:var(--font-mono); color:var(--white-faint); }
+  .tag-tuned{
+    display:inline-block; margin-left:8px;
+    font-family:var(--font-mono); font-size:10px;
+    padding:2px 8px; border-radius:999px;
+    background:var(--teal-soft); color:var(--teal); border:1px solid var(--teal-line);
+  }
+
+  /* ===== Pipeline / timeline ===== */
+  .pipeline{
+    display:flex;
+    flex-direction:column;
+    gap:0;
+  }
+  .pipe-step{
+    display:flex; align-items:center; gap:18px;
+    position:relative;
+    padding:12px 0;
+  }
+  .pipe-step .pipe-node{
+    flex:0 0 46px; height:46px;
+    border-radius:12px;
+    background:linear-gradient(160deg, rgba(45,212,191,0.18), rgba(45,212,191,0.04));
+    border:1px solid var(--teal-line);
+    display:flex; align-items:center; justify-content:center;
+    font-size:19px;
+    color:var(--teal);
+    z-index:2;
+  }
+  .pipe-step .pipe-body{ flex:1; }
+  .pipe-step .pipe-body h4{ font-size:14.5px; font-weight:600; color:var(--white); margin-bottom:2px; }
+  .pipe-step .pipe-body span{ font-size:12.5px; color:var(--white-faint); }
+  .pipe-connector{
+    width:1px; height:22px;
+    background:linear-gradient(var(--teal-line), transparent);
+    margin-left:23px;
+  }
+
+  /* horizontal pipeline for deployment slide */
+  .pipeline-h{ display:flex; align-items:center; justify-content:center; gap:0; flex-wrap:wrap; }
+  .pipe-h-node{
+    display:flex; flex-direction:column; align-items:center; gap:10px;
+    padding:18px 22px;
+    border-radius:14px;
+    border:1px solid var(--navy-border);
+    background:rgba(255,255,255,0.03);
+    min-width:150px;
+    text-align:center;
+  }
+  .pipe-h-node .pipe-h-icon{
+    width:42px; height:42px; border-radius:11px;
+    background:var(--teal-soft); border:1px solid var(--teal-line);
+    display:flex; align-items:center; justify-content:center; font-size:19px; color:var(--teal);
+  }
+  .pipe-h-node h4{ font-size:13.5px; font-weight:600; }
+  .pipe-h-node span{ font-size:11.5px; color:var(--white-faint); }
+  .pipe-h-arrow{ font-size:22px; color:var(--teal); padding:0 14px; }
+
+  /* ===== Feature list (dataset slide) ===== */
+  .feature-row{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:11px 4px;
+    border-bottom:1px solid var(--navy-border);
+    font-size:13.5px;
+  }
+  .feature-row:last-child{ border-bottom:none; }
+  .feature-row .fname{ color:var(--white); font-weight:500; }
+  .feature-row .ftype{ font-family:var(--font-mono); font-size:11.5px; color:var(--white-faint); }
+  .feature-row.removed .fname{ text-decoration:line-through; color:var(--white-faint); }
+
+  .target-box{
+    border-radius:14px;
+    padding:20px;
+    background:linear-gradient(160deg, rgba(45,212,191,0.12), rgba(45,212,191,0.02));
+    border:1px solid var(--teal-line);
+  }
+
+  /* ===== SVG chart wrapper ===== */
+  .chart-card{
+    border-radius:16px; border:1px solid var(--navy-border);
+    background:rgba(255,255,255,0.02);
+    padding:16px 16px 10px;
+    display:flex; flex-direction:column;
+  }
+  .chart-card .chart-title{ font-size:12px; font-family:var(--font-mono); color:var(--white-faint); margin-bottom:6px; letter-spacing:.04em; text-transform:uppercase; }
+  .chart-card svg{ width:100%; height:auto; }
+
+  /* ===== Footer nav chrome ===== */
+  #chrome{
+    position:fixed; left:0; right:0; bottom:0;
+    z-index:10;
+    display:flex; align-items:center; gap:18px;
+    padding:0 clamp(28px,7vw,120px) 22px;
+  }
+  .progress-track{
+    flex:1; height:3px; border-radius:3px;
+    background:rgba(255,255,255,0.08);
+    overflow:hidden;
+  }
+  .progress-fill{
+    height:100%; width:0%;
+    background:linear-gradient(90deg, var(--teal), #6ee7dd);
+    transition:width .5s cubic-bezier(.22,.61,.36,1);
+    box-shadow:0 0 12px rgba(45,212,191,0.5);
+  }
+  .slide-counter{
+    font-family:var(--font-mono);
+    font-size:12.5px;
+    color:var(--white-faint);
+    white-space:nowrap;
+    min-width:56px;
+    text-align:right;
+  }
+  .slide-counter b{ color:var(--white); font-weight:600; }
+  .nav-btn{
+    width:38px; height:38px;
+    border-radius:10px;
+    border:1px solid var(--navy-border);
+    background:rgba(255,255,255,0.03);
+    color:var(--white-dim);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    font-size:15px;
+    transition:border-color .2s, color .2s, background .2s;
+  }
+  .nav-btn:hover{ border-color:var(--teal-line); color:var(--teal); background:rgba(45,212,191,0.06); }
+
+  #top-chrome{
+    position:fixed; top:0; left:0; right:0; z-index:10;
+    display:flex; justify-content:space-between; align-items:center;
+    padding:22px clamp(28px,7vw,120px) 0;
+    font-family:var(--font-mono);
+    font-size:11.5px;
+    letter-spacing:.1em;
+    color:var(--white-faint);
+    text-transform:uppercase;
+    pointer-events:none;
+  }
+  #top-chrome span.section-name{ color:var(--teal); }
+
+  @media (max-width:820px){
+    .grid-2, .grid-3, .grid-4, .split{ grid-template-columns:1fr !important; }
+    .hero-meta-row{ gap:22px; }
+    .pipeline-h{ flex-direction:column; }
+    .pipe-h-arrow{ transform:rotate(90deg); padding:6px 0; }
+  }
+</style>
+</head>
+<body>
+
+<div id="top-chrome">
+  <span>ML Trigger-Day DSS</span>
+  <span class="section-name" id="section-label">Overview</span>
+</div>
+
+<div id="deck">
+
+  <!-- ============ SLIDE 0 — TITLE ============ -->
+  <section class="slide" id="slide-0" data-section="Overview">
+    <!-- Speaker notes: Welcome the audience, introduce the team and the one-line problem framing. Keep to 30 seconds. -->
+    <div class="hero-wrap stagger">
+      <div class="hero-badge"><span class="pulse"></span> PROJECT TEAM 330 &nbsp;·&nbsp; CLINICAL ML SYSTEM</div>
+      <h1 class="hero-title">ML-Based IVF Trigger&nbsp;Day<br>Decision Support System</h1>
+      <p class="hero-sub">Predicting the optimal trigger day using machine learning — turning fertility monitoring data into a consistent, explainable clinical recommendation.</p>
+
+      <div class="hero-meta-row">
+        <div>
+          <div class="meta-label">Presented by</div>
+          <div class="meta-value">Project Team 330</div>
+        </div>
+        <div>
+          <div class="meta-label">Domain</div>
+          <div class="meta-value">Reproductive Medicine · ML</div>
+        </div>
+        <div>
+          <div class="meta-label">Pipeline</div>
+          <div class="meta-value">EDA → Model → MLOps</div>
+        </div>
+      </div>
+
+      <div class="tech-marquee">
+        <span class="tech-pill">Python</span>
+        <span class="tech-pill">Scikit-learn</span>
+        <span class="tech-pill">XGBoost</span>
+        <span class="tech-pill">Flask</span>
+        <span class="tech-pill">MLflow</span>
+        <span class="tech-pill">Docker</span>
+        <span class="tech-pill">GitHub</span>
+        <span class="tech-pill">Prometheus</span>
+        <span class="tech-pill">Grafana</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 1 — BUSINESS PROBLEM ============ -->
+  <section class="slide" id="slide-1" data-section="Business Case">
+    <div class="stagger">
+      <div class="eyebrow">01 · Business Problem</div>
+      <h2 class="slide-title">Trigger timing decides the outcome of the cycle</h2>
+      <p class="slide-sub">IVF success depends heavily on choosing the correct trigger day — the point at which final oocyte maturation is triggered. Today that call rests largely on clinician experience, which varies across clinicians and cases.</p>
+    </div>
+
+    <div class="grow split stagger">
+      <div class="card">
+        <div class="card-icon">⚠</div>
+        <h3>What goes wrong with mistimed triggers</h3>
+        <ul class="icon-list" style="margin-top:10px;">
+          <li class="risk-item"><span class="marker">✕</span> Immature oocytes retrieved</li>
+          <li class="risk-item"><span class="marker">✕</span> Reduced pregnancy rate</li>
+          <li class="risk-item"><span class="marker">✕</span> Cycle cancellation</li>
+          <li class="risk-item"><span class="marker">✕</span> OHSS (ovarian hyperstimulation) risk</li>
+          <li class="risk-item"><span class="marker">✕</span> Inconsistent clinical decisions across providers</li>
+        </ul>
+      </div>
+
+      <div class="card" style="display:flex; flex-direction:column; justify-content:center;">
+        <div class="card-icon">→</div>
+        <h3 style="font-size:20px; margin-bottom:12px;">The opportunity</h3>
+        <p style="font-size:15px; line-height:1.7; color:var(--white-dim);">
+          A data-driven decision support system can standardize trigger-day timing across clinicians, using follicle, hormonal, and patient-level signals already captured during monitoring — reducing variance without replacing clinical judgment.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 2 — BUSINESS OBJECTIVES ============ -->
+  <section class="slide" id="slide-2" data-section="Business Case">
+    <div class="stagger">
+      <div class="eyebrow">02 · Business Objectives</div>
+      <h2 class="slide-title">What the system needs to move</h2>
+      <p class="slide-sub">Primary objectives for the model, and the measurable business success criteria the project is evaluated against.</p>
+    </div>
+
+    <div class="grow split stagger">
+      <div class="card">
+        <h3 style="margin-bottom:14px;">Primary objectives</h3>
+        <ul class="icon-list">
+          <li><span class="marker">1</span> Improve trigger day prediction accuracy</li>
+          <li><span class="marker">2</span> Increase mature oocyte yield</li>
+          <li><span class="marker">3</span> Improve pregnancy outcomes</li>
+          <li><span class="marker">4</span> Reduce cycle cancellation</li>
+          <li><span class="marker">5</span> Reduce OHSS risk</li>
+          <li><span class="marker">6</span> Support clinicians with ML-backed predictions</li>
+        </ul>
+      </div>
+
+      <div>
+        <h3 style="margin-bottom:14px; font-family:var(--font-display); font-size:16px;">Business success criteria</h3>
+        <div class="grid grid-2">
+          <div class="metric-tile">
+            <div class="metric-num">≥10%</div>
+            <div class="metric-label">Improvement in mature oocyte yield</div>
+          </div>
+          <div class="metric-tile">
+            <div class="metric-num">≥10%</div>
+            <div class="metric-label">Reduction in cancelled cycles</div>
+          </div>
+          <div class="metric-tile">
+            <div class="metric-num">≥5%</div>
+            <div class="metric-label">Reduction in OHSS incidence</div>
+          </div>
+          <div class="metric-tile">
+            <div class="metric-num">≥5%</div>
+            <div class="metric-label">Improvement in pregnancy rate</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 3 — BUSINESS CONSTRAINTS ============ -->
+  <section class="slide" id="slide-3" data-section="Business Case">
+    <div class="stagger">
+      <div class="eyebrow">03 · Business Constraints</div>
+      <h2 class="slide-title">Building inside a clinical, regulated context</h2>
+      <p class="slide-sub">This is a medical decision-support system — every design choice is bounded by patient safety, data governance, and clinical trust.</p>
+    </div>
+
+    <div class="grow grid grid-4 stagger" style="align-content:start;">
+      <div class="card"><div class="card-icon">🏥</div><h3>Medical constraints</h3><p>Predictions support, never replace, clinician judgment.</p></div>
+      <div class="card"><div class="card-icon">📉</div><h3>Limited patient records</h3><p>Small, imbalanced clinical dataset relative to typical ML problems.</p></div>
+      <div class="card"><div class="card-icon">🔒</div><h3>Data privacy</h3><p>Patient identifiers must be protected and access-controlled.</p></div>
+      <div class="card"><div class="card-icon">✔</div><h3>Clinical validation</h3><p>Outputs require validation before real-world clinical use.</p></div>
+      <div class="card"><div class="card-icon">🔍</div><h3>Interpretability</h3><p>Clinicians need to understand why a trigger day is recommended.</p></div>
+      <div class="card"><div class="card-icon">⚖</div><h3>Ethical AI</h3><p>Fairness and bias checks across patient subgroups.</p></div>
+      <div class="card"><div class="card-icon">🛡</div><h3>Deployment reliability</h3><p>The service must stay available during active monitoring cycles.</p></div>
+      <div class="card"><div class="card-icon">⚡</div><h3>Prediction latency</h3><p>Fast responses to fit into live clinical workflow.</p></div>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 4 — DATASET ============ -->
+  <section class="slide" id="slide-4" data-section="Data">
+    <div class="stagger">
+      <div class="eyebrow">04 · Dataset</div>
+      <h2 class="slide-title">Fertility monitoring data, per cycle-day observation</h2>
+      <p class="slide-sub">Each record captures a patient's monitoring readings on a given cycle day, labeled with whether trigger was recommended.</p>
+    </div>
+
+    <div class="grow split stagger">
+      <div class="target-box">
+        <div class="card-icon" style="margin-bottom:10px;">🎯</div>
+        <h3 style="font-size:18px; margin-bottom:8px;">Target variable</h3>
+        <p style="font-family:var(--font-mono); font-size:15px; color:var(--teal); margin-bottom:10px;">Trigger_Recommended</p>
+        <p style="font-size:13.5px; color:var(--white-dim); line-height:1.6;">Binary label — <b style="color:var(--white);">0</b> (do not trigger) / <b style="color:var(--white);">1</b> (trigger recommended), predicted from the monitoring features for that observation.</p>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom:8px;">Features</h3>
+        <div>
+          <div class="feature-row"><span class="fname">Age</span><span class="ftype">numeric</span></div>
+          <div class="feature-row"><span class="fname">AMH</span><span class="ftype">numeric</span></div>
+          <div class="feature-row"><span class="fname">Day</span><span class="ftype">numeric — cycle day</span></div>
+          <div class="feature-row"><span class="fname">Average Follicle Size</span><span class="ftype">numeric, mm</span></div>
+          <div class="feature-row"><span class="fname">Follicle Count</span><span class="ftype">numeric</span></div>
+          <div class="feature-row"><span class="fname">Estradiol</span><span class="ftype">numeric, pg/mL</span></div>
+          <div class="feature-row"><span class="fname">Progesterone</span><span class="ftype">numeric, ng/mL</span></div>
+          <div class="feature-row removed"><span class="fname">Patient_ID</span><span class="ftype">removed pre-training</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 5 — EDA ============ -->
+  <section class="slide" id="slide-5" data-section="Data">
+    <div class="stagger">
+      <div class="eyebrow">05 · Exploratory Data Analysis</div>
+      <h2 class="slide-title">Understanding the data before modeling</h2>
+      <p class="slide-sub">A full diagnostic pass across data quality, distributions, relationships, and statistical significance.</p>
+    </div>
+
+    <div class="grow split stagger">
+      <div class="card">
+        <h3 style="margin-bottom:10px;">Analyses performed</h3>
+        <div class="chip-row">
+          <span class="chip"><span class="dot"></span>Missing value analysis</span>
+          <span class="chip"><span class="dot"></span>Duplicate detection</span>
+          <span class="chip"><span class="dot"></span>Statistical summary</span>
+          <span class="chip"><span class="dot"></span>Histograms</span>
+          <span class="chip"><span class="dot"></span>KDE plots</span>
+          <span class="chip"><span class="dot"></span>Boxplots</span>
+          <span class="chip"><span class="dot"></span>Scatter plots</span>
+          <span class="chip"><span class="dot"></span>Pairplots</span>
+          <span class="chip"><span class="dot"></span>Correlation heatmap</span>
+          <span class="chip"><span class="dot"></span>Outlier analysis</span>
+          <span class="chip"><span class="dot"></span>Distribution analysis</span>
+          <span class="chip"><span class="dot"></span>Target class distribution</span>
+          <span class="chip"><span class="dot"></span>Mann-Whitney significance testing</span>
+        </div>
+      </div>
+
+      <div class="grid" style="grid-template-rows:1fr 1fr; gap:16px;">
+        <div class="chart-card">
+          <div class="chart-title">Target class distribution</div>
+          <svg viewBox="0 0 320 110">
+            <rect x="20" y="20" width="60" height="70" rx="6" fill="rgba(45,212,191,0.65)"/>
+            <rect x="100" y="70" width="60" height="20" rx="6" fill="rgba(240,113,106,0.55)"/>
+            <text x="50" y="104" fill="#8ea3c9" font-size="10" text-anchor="middle" font-family="monospace">0</text>
+            <text x="130" y="104" fill="#8ea3c9" font-size="10" text-anchor="middle" font-family="monospace">1</text>
+            <line x1="10" y1="95" x2="300" y2="95" stroke="rgba(255,255,255,0.12)"/>
+          </svg>
+        </div>
+        <!-- <div class="chart-card">
+          <div class="chart-title">Correlation heatmap (placeholder)</div>
+          <svg viewBox="0 0 320 90">
+            <g font-family="monospace">
+              <rect x="10" y="10" width="30" height="30" fill="rgba(45,212,191,0.75)"/>
+              <rect x="42" y="10" width="30" height="30" fill="rgba(45,212,191,0.35)"/>
+              <rect x="74" y="10" width="30" height="30" fill="rgba(45,212,191,0.15)"/>
+              <rect x="10" y="42" width="30" height="30" fill="rgba(45,212,191,0.35)"/>
+              <rect x="42" y="42" width="30" height="30" fill="rgba(45,212,191,0.75)"/>
+              <rect x="74" y="42" width="30" height="30" fill="rgba(45,212,191,0.45)"/>
+              <rect x="10" y="74" width="30" height="14" fill="rgba(45,212,191,0.15)"/>
+              <rect x="42" y="74" width="30" height="14" fill="rgba(45,212,191,0.45)"/>
+              <rect x="74" y="74" width="30" height="14" fill="rgba(45,212,191,0.75)"/>
+            </g>
+          </svg>
+        </div> -->
+
+        <div class="chart-card">
+    <div class="chart-title">Correlation Heatmap</div>
+
+    <img
+        src="file:///C:/Users/shinay/Documents/project_330/IVF_Trigger_Day/plots/correlation.png"
+        alt="Correlation Heatmap"
+        style="
+            width:100%;
+            height:auto;
+            border-radius:12px;
+            object-fit:contain;
+            box-shadow:0 8px 20px rgba(0,0,0,.25);
+        ">
+</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 6 — PREPROCESSING ============ -->
+  <section class="slide" id="slide-6" data-section="Data">
+    <div class="stagger">
+      <div class="eyebrow">06 · Data Preprocessing</div>
+      <h2 class="slide-title">From raw monitoring data to model-ready features</h2>
+      <p class="slide-sub">Cleaning, imputing, and transforming the dataset ahead of training.</p>
+    </div>
+
+    <div class="grow stagger">
+      <div class="pipeline">
+        <div class="pipe-step">
+          <div class="pipe-node">🗑</div>
+          <div class="pipe-body"><h4>Removed Patient_ID</h4><span>Non-predictive identifier dropped pre-training</span></div>
+        </div>
+        <div class="pipe-connector"></div>
+        <div class="pipe-step">
+          <div class="pipe-node">➕</div>
+          <div class="pipe-body"><h4>Median imputation — AMH</h4><span>Missing AMH values filled with the feature median</span></div>
+        </div>
+        <div class="pipe-connector"></div>
+        <div class="pipe-step">
+          <div class="pipe-node">📐</div>
+          <div class="pipe-body"><h4>Normality analysis</h4><span>Checked feature distributions to decide on transforms</span></div>
+        </div>
+        <div class="pipe-connector"></div>
+        <div class="pipe-step">
+          <div class="pipe-node">log</div>
+          <div class="pipe-body"><h4>Log1p transformation</h4><span>Applied to Follicle_Count and Estradiol to reduce skew</span></div>
+        </div>
+        <div class="pipe-connector"></div>
+        <div class="pipe-step">
+          <div class="pipe-node">📏</div>
+          <div class="pipe-body"><h4>Outlier detection — IQR</h4><span>Interquartile-range method used to flag extreme values</span></div>
+        </div>
+        <div class="pipe-connector"></div>
+        <div class="pipe-step">
+          <div class="pipe-node">🔗</div>
+          <div class="pipe-body"><h4>Correlation analysis</h4><span>Reviewed feature relationships ahead of modeling</span></div>
+        </div>
+        <div class="pipe-connector"></div>
+        <div class="pipe-step">
+          <div class="pipe-node">✅</div>
+          <div class="pipe-body"><h4>Processed dataset exported</h4><span>Final feature set written out for the modeling stage</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 7 — ML METHODOLOGY ============ -->
+  <section class="slide" id="slide-7" data-section="Modeling">
+    <div class="stagger">
+      <div class="eyebrow">07 · Machine Learning Methodology</div>
+      <h2 class="slide-title">A standard, repeatable modeling workflow</h2>
+      <p class="slide-sub">Five candidate algorithms evaluated through the same pipeline for a fair comparison.</p>
+    </div>
+
+    <div class="grow split stagger">
+      <div class="card">
+        <h3 style="margin-bottom:14px;">Workflow</h3>
+        <ul class="icon-list">
+          <li><span class="marker">1</span> Train–test split</li>
+          <li><span class="marker">2</span> Feature scaling</li>
+          <li><span class="marker">3</span> Model training</li>
+          <li><span class="marker">4</span> Hyperparameter tuning</li>
+          <li><span class="marker">5</span> Cross validation</li>
+          <li><span class="marker">6</span> Performance evaluation</li>
+          <li><span class="marker">7</span> Deployment</li>
+        </ul>
+      </div>
+
+      <div class="card" style="display:flex; flex-direction:column;">
+        <h3 style="margin-bottom:14px;">Models compared</h3>
+        <div class="grid grid-2" style="gap:12px;">
+          <div class="tech-pill" style="text-align:center; padding:14px;">Logistic Regression</div>
+          <div class="tech-pill" style="text-align:center; padding:14px;">Decision Tree</div>
+          <div class="tech-pill" style="text-align:center; padding:14px;">Random Forest</div>
+          <div class="tech-pill" style="text-align:center; padding:14px;">Support Vector Machine</div>
+          <div class="tech-pill" style="text-align:center; padding:14px; grid-column:1/-1; border-color:var(--teal-line); color:var(--teal);">XGBoost</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 8 — HYPERPARAMETER TUNING ============ -->
+  <section class="slide" id="slide-8" data-section="Modeling">
+    <div class="stagger">
+      <div class="eyebrow">08 · Hyperparameter Tuning</div>
+      <h2 class="slide-title">Systematic search over model configurations</h2>
+      <p class="slide-sub">Grid search with stratified cross-validation, optimizing across five evaluation metrics.</p>
+    </div>
+
+    <div class="grow split stagger">
+      <div class="card">
+        <div class="card-icon">🔎</div>
+        <h3>Search strategy</h3>
+        <ul class="icon-list" style="margin-top:8px;">
+          <li><span class="marker">▸</span> GridSearchCV</li>
+          <li><span class="marker">▸</span> Stratified K-Fold (5-fold)</li>
+          <li><span class="marker">▸</span> Tuned: Decision Tree &amp; XGBoost</li>
+        </ul>
+      </div>
+
+      <div>
+        <h3 style="margin-bottom:14px; font-family:var(--font-display); font-size:16px;">Evaluation metrics</h3>
+        <div class="chip-row">
+          <span class="chip"><span class="dot"></span>Accuracy</span>
+          <span class="chip"><span class="dot"></span>Precision</span>
+          <span class="chip"><span class="dot"></span>Recall</span>
+          <span class="chip"><span class="dot"></span>F1 Score</span>
+          <span class="chip"><span class="dot"></span>ROC AUC</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 9 — MODEL EVALUATION ============ -->
+  <section class="slide" id="slide-9" data-section="Modeling">
+    <div class="stagger">
+      <div class="eyebrow">09 · Model Evaluation</div>
+      <h2 class="slide-title">Comparing candidates on held-out performance</h2>
+      <p class="slide-sub">Model performance obtained from the final trained models. Tuned Decision Tree achieved the best overall performance and was selected for deployment.</p>
+    </div>
+
+    <div class="grow stagger">
+      <div class="table-wrap">
+        <table class="eval-table">
+          <thead>
+            <tr><th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>ROC AUC</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Logistic Regression</td><td>0.912</td><td>0.375</td><td>0.667</td><td>0.480</td><td>0.707</td></tr>
+            <tr class="highlight"><td>Decision Tree <span class="tag-tuned">BEST MODEL</span></td><td>0.991</td><td>0.924</td><td>0.950</td><td>0.935</td><td>0.972</td></tr>
+            <tr><td>Random Forest</td><td>0.980</td><td>1.000</td><td>0.667</td><td>0.800</td><td>0.810</td></tr>
+            <tr><td>Support Vector Machine</td><td>0.918</td><td>0.400</td><td>0.667</td><td>0.500</td><td>0.811</td></tr>
+            <tr class="highlight"><td>XGBoost <span class="tag-tuned">TUNED</span></td><td>0.988</td><td>0.876</td><td>0.936</td><td>0.904</td><td>0.979</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 10 — MLOPS PIPELINE ============ -->
+  <section class="slide" id="slide-10" data-section="MLOps">
+    <div class="stagger">
+      <div class="eyebrow">10 · MLOps Pipeline</div>
+      <h2 class="slide-title">From dataset to live monitored service</h2>
+      <p class="slide-sub">Every stage of the project, chained end to end.</p>
+    </div>
+
+    <!-- <div class="grow stagger" style="display:flex; align-items:center;">
+      <div class="pipeline" style="width:100%; max-width:480px; margin:0 auto;">
+        <div class="pipe-step"><div class="pipe-node">🗄</div><div class="pipe-body"><h4>Dataset</h4></div></div>
+        <div class="pipe-connector"></div>
+        <div class="pipe-step"><div class="pipe-node">🔬</div><div class="pipe-body"><h4>EDA</h4></div></div>
+        <div class="pipe-connector"></div>
+        <div class="pipe-step"><div class="pipe-node">🧹</div><div class="pipe-body"><h4>Preprocessing</h4></div></div>
+        <div class="pipe-connector"></div>
+        <div class="pipe-step"><div class="pipe-node">🏋</div><div class="pipe-body"><h4>Training</h4></div></div>
+        <div class="pipe-connector"></div>
+        <div class="pipe-step"><div class="pipe-node">🎛</div><div class="pipe-body"><h4>Hyperparameter Tuning</h4></div></div>
+        <div class="pipe-connector"></div>
+        <div class="pipe-step"><div class="pipe-node">📊</div><div class="pipe-body"><h4>MLflow Experiment Tracking</h4></div></div>
+        <div class="pipe-connector"></div>
+        <div class="pipe-step"><div class="pipe-node">📦</div><div class="pipe-body"><h4>Model Registry</h4></div></div>
+        <div class="pipe-connector"></div>
+        <div class="pipe-step"><div class="pipe-node">🐙</div><div class="pipe-body"><h4>GitHub</h4></div></div>
+        <div class="pipe-connector"></div>
+        <div class="pipe-step"><div class="pipe-node">🐳</div><div class="pipe-body"><h4>Docker Container</h4></div></div>
+        <div class="pipe-connector"></div>
+        <div class="pipe-step"><div class="pipe-node">🌐</div><div class="pipe-body"><h4>Flask Web Application</h4></div></div>
+        <div class="pipe-connector"></div>
+        <div class="pipe-step"><div class="pipe-node">📈</div><div class="pipe-body"><h4>Prometheus Metrics</h4></div></div>
+        <div class="pipe-connector"></div>
+        <div class="pipe-step"><div class="pipe-node">📉</div><div class="pipe-body"><h4>Grafana Dashboard</h4></div></div>
+      </div>
+    </div> -->
+
+    <div class="grow stagger" style="display:flex; justify-content:center;">
+
+    <div class="pipeline vertical-pipeline">
+
+        <div class="pipe-step">
+            <div class="pipe-node">🗄️</div>
+            <div class="pipe-body"><h4>Dataset</h4></div>
+        </div>
+
+        <div class="pipe-connector"></div>
+
+        <div class="pipe-step">
+            <div class="pipe-node">🔬</div>
+            <div class="pipe-body"><h4>EDA</h4></div>
+        </div>
+
+        <div class="pipe-connector"></div>
+
+        <div class="pipe-step">
+            <div class="pipe-node">🧹</div>
+            <div class="pipe-body"><h4>Preprocessing</h4></div>
+        </div>
+
+        <div class="pipe-connector"></div>
+
+        <div class="pipe-step">
+            <div class="pipe-node">🏋️</div>
+            <div class="pipe-body"><h4>Model Training</h4></div>
+        </div>
+
+        <div class="pipe-connector"></div>
+
+        <div class="pipe-step">
+            <div class="pipe-node">🎛️</div>
+            <div class="pipe-body"><h4>Hyperparameter Tuning</h4></div>
+        </div>
+
+        <div class="pipe-connector"></div>
+
+        <div class="pipe-step">
+            <div class="pipe-node">📊</div>
+            <div class="pipe-body"><h4>MLflow Tracking</h4></div>
+        </div>
+
+        <div class="pipe-connector"></div>
+
+        <div class="pipe-step">
+            <div class="pipe-node">📦</div>
+            <div class="pipe-body"><h4>Model Registry</h4></div>
+        </div>
+
+        <div class="pipe-connector"></div>
+
+        <div class="pipe-step">
+            <div class="pipe-node">🐙</div>
+            <div class="pipe-body"><h4>GitHub</h4></div>
+        </div>
+
+        <div class="pipe-connector"></div>
+
+        <div class="pipe-step">
+            <div class="pipe-node">🐳</div>
+            <div class="pipe-body"><h4>Docker</h4></div>
+        </div>
+
+        <div class="pipe-connector"></div>
+
+        <div class="pipe-step">
+            <div class="pipe-node">🌐</div>
+            <div class="pipe-body"><h4>Flask Web App</h4></div>
+        </div>
+
+        <div class="pipe-connector"></div>
+
+        <div class="pipe-step">
+            <div class="pipe-node">📈</div>
+            <div class="pipe-body"><h4>Prometheus</h4></div>
+        </div>
+
+        <div class="pipe-connector"></div>
+
+        <div class="pipe-step">
+            <div class="pipe-node">📉</div>
+            <div class="pipe-body"><h4>Grafana Dashboard</h4></div>
+        </div>
+
+    </div>
+
+</div>
+  </section>
+
+  <!-- ============ SLIDE 11 — MLFLOW INTEGRATION ============ -->
+  <section class="slide" id="slide-11" data-section="MLOps">
+    <div class="stagger">
+      <div class="eyebrow">11 · MLflow Integration</div>
+      <h2 class="slide-title">Every experiment, tracked and reproducible</h2>
+      <p class="slide-sub">MLflow gives the project a single source of truth across all training runs.</p>
+    </div>
+
+    <div class="grow grid grid-3 stagger" style="align-content:start;">
+      <div class="card"><div class="card-icon">🧪</div><h3>Experiment tracking</h3><p>Every training run is logged with its configuration and outcome.</p></div>
+      <div class="card"><div class="card-icon">⚙</div><h3>Parameters</h3><p>Hyperparameters recorded per run for exact reproducibility.</p></div>
+      <div class="card"><div class="card-icon">📐</div><h3>Metrics</h3><p>Accuracy, precision, recall, F1, and ROC AUC captured automatically.</p></div>
+      <div class="card"><div class="card-icon">🗂</div><h3>Artifacts</h3><p>Trained model files and plots stored alongside each run.</p></div>
+      <div class="card"><div class="card-icon">🏷</div><h3>Model versioning</h3><p>Registered models are versioned for safe promotion to production.</p></div>
+      <div class="card"><div class="card-icon">🔁</div><h3>Reproducibility</h3><p>Any past result can be traced back and rerun exactly.</p></div>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 12 — DEPLOYMENT ============ -->
+  <section class="slide" id="slide-12" data-section="MLOps">
+    <div class="stagger">
+      <div class="eyebrow">12 · Deployment</div>
+      <h2 class="slide-title">Serving predictions in real time</h2>
+      <p class="slide-sub">A lightweight Flask service wraps the trained model and returns a scored recommendation.</p>
+    </div>
+
+    <div class="grow stagger" style="display:flex; flex-direction:column; justify-content:center; gap:36px;">
+      <div class="pipeline-h">
+        <div class="pipe-h-node"><div class="pipe-h-icon">👤</div><h4>User</h4><span>Clinician input</span></div>
+        <div class="pipe-h-arrow">→</div>
+        <div class="pipe-h-node"><div class="pipe-h-icon">🌐</div><h4>Flask App</h4><span>Request handling</span></div>
+        <div class="pipe-h-arrow">→</div>
+        <div class="pipe-h-node"><div class="pipe-h-icon">🌲</div><h4>DT / XGBoost</h4><span>Loaded model</span></div>
+        <div class="pipe-h-arrow">→</div>
+        <div class="pipe-h-node"><div class="pipe-h-icon">✅</div><h4>Prediction</h4><span>Trigger recommendation</span></div>
+      </div>
+
+      <div class="grid grid-3">
+        <div class="card"><div class="card-icon">💾</div><h3>Joblib loading</h3><p>Trained model artifacts are loaded via Joblib at service start.</p></div>
+        <div class="card"><div class="card-icon">📊</div><h3>Confidence shown</h3><p>Each prediction is returned with its confidence score.</p></div>
+        <div class="card"><div class="card-icon">🔀</div><h3>Multi-model support</h3><p>The service can switch between Decision Tree and XGBoost.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 13 — MONITORING ============ -->
+  <section class="slide" id="slide-13" data-section="MLOps">
+    <div class="stagger">
+      <div class="eyebrow">13 · Monitoring</div>
+      <h2 class="slide-title">Watching the model in production</h2>
+      <p class="slide-sub">Prometheus scrapes service metrics; Grafana turns them into a live dashboard.</p>
+    </div>
+
+    <div class="grow split stagger">
+      <div class="grid grid-2" style="align-content:start;">
+        <div class="chip" style="justify-content:center; padding:12px;">Prediction Requests</div>
+        <div class="chip" style="justify-content:center; padding:12px;">Prediction Success</div>
+        <div class="chip" style="justify-content:center; padding:12px;">Prediction Failure</div>
+        <div class="chip" style="justify-content:center; padding:12px;">Prediction Duration</div>
+        <div class="chip" style="justify-content:center; padding:12px;">Prediction Confidence</div>
+        <div class="chip" style="justify-content:center; padding:12px;">Trigger Recommended Count</div>
+        <div class="chip" style="justify-content:center; padding:12px; grid-column:1/-1;">No-Trigger Count</div>
+      </div>
+
+      <!-- <div class="chart-card" style="justify-content:center;">
+        <div class="chart-title">Grafana dashboard</div>
+        <svg viewBox="0 0 320 140">
+          <polyline points="10,100 50,70 90,85 130,40 170,55 210,30 250,45 300,20" fill="none" stroke="#2dd4bf" stroke-width="2.5"/>
+          <polyline points="10,120 50,110 90,118 130,95 170,105 210,90 250,98 300,80" fill="none" stroke="#f0b94d" stroke-width="2"/>
+          <line x1="10" y1="130" x2="310" y2="130" stroke="rgba(255,255,255,0.12)"/>
+        </svg>
+      </div> -->
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 14 — FUTURE IMPROVEMENTS ============ -->
+  <section class="slide" id="slide-14" data-section="Roadmap">
+    <div class="stagger">
+      <div class="eyebrow">14 · Future Improvements</div>
+      <h2 class="slide-title">Where this system goes next</h2>
+      <p class="slide-sub">The current pipeline is a foundation — these are the next investments.</p>
+    </div>
+
+    <div class="grow grid grid-4 stagger" style="align-content:start;">
+      <div class="card"><div class="card-icon">🧠</div><h3>Deep Learning</h3><p>Explore neural approaches as data volume grows.</p></div>
+      <div class="card"><div class="card-icon">🔦</div><h3>SHAP Explainability</h3><p>Per-prediction feature attribution for clinicians.</p></div>
+      <div class="card"><div class="card-icon">🏥</div><h3>Real-time hospital integration</h3><p>Connect directly into clinical monitoring systems.</p></div>
+      <div class="card"><div class="card-icon">🔗</div><h3>FHIR APIs</h3><p>Standardized healthcare data interoperability.</p></div>
+      <div class="card"><div class="card-icon">☁</div><h3>Cloud deployment</h3><p>Scale the service beyond a single container.</p></div>
+      <div class="card"><div class="card-icon">🔄</div><h3>CI/CD</h3><p>Automated build, test, and release pipeline.</p></div>
+      <div class="card"><div class="card-icon">🔁</div><h3>Automated retraining</h3><p>Keep the model current as new data arrives.</p></div>
+      <div class="card"><div class="card-icon">📉</div><h3>Drift detection</h3><p>Alert when input or performance drift is detected.</p></div>
+    </div>
+  </section>
+
+  <!-- ============ SLIDE 15 — CONCLUSION ============ -->
+  <section class="slide" id="slide-15" data-section="Conclusion">
+    <div class="stagger">
+      <div class="eyebrow">15 · Conclusion</div>
+      <h2 class="slide-title">An end-to-end, production-minded ML system</h2>
+      <p class="slide-sub">From raw monitoring data to a monitored, containerized clinical decision aid.</p>
+    </div>
+
+    <div class="grow stagger">
+      <div class="grid grid-2">
+        <ul class="icon-list">
+          <li><span class="marker">✓</span> End-to-end ML pipeline developed</li>
+          <li><span class="marker">✓</span> Exploratory data analysis performed</li>
+          <li><span class="marker">✓</span> Data preprocessing completed</li>
+          <li><span class="marker">✓</span> Multiple ML algorithms compared</li>
+        </ul>
+        <ul class="icon-list">
+          <li><span class="marker">✓</span> Hyperparameter tuning applied</li>
+          <li><span class="marker">✓</span> Experiments tracked with MLflow</li>
+          <li><span class="marker">✓</span> Containerized with Docker &amp; deployed via Flask</li>
+          <li><span class="marker">✓</span> Monitored with Prometheus &amp; Grafana</li>
+        </ul>
+      </div>
+
+      <div class="card" style="margin-top:24px; text-align:center; padding:28px; border-color:var(--teal-line); background:linear-gradient(160deg, rgba(45,212,191,0.1), rgba(255,255,255,0.015));">
+        <p style="font-size:17px; color:var(--white); font-weight:500;">Supports clinicians in selecting the optimal IVF trigger day using the Tuned Decision Tree model (Accuracy: 99.1%, Precision: 92.4%, Recall: 95.0%, F1: 93.5%, ROC-AUC: 97.2%), while leveraging MLflow, Docker, Flask, Prometheus and Grafana for an end-to-end production-ready workflow.</p>
+      </div>
+
+      <div class="card" style="margin-top:24px; padding:20px; border-color:var(--teal-line);">
+        <h3 style="margin-bottom:14px; text-align:center;">Project Walkthrough</h3>
+        <video controls style="width:100%; max-width:720px; display:block; margin:0 auto; border-radius:12px; background:#000;">
+          <source src="file:///C:/Users/shinay/Documents/project_330/IVF_Trigger_Day/project_demo.mp4" type="video/mp4">
+          Your browser does not support the video tag.
+        </video>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div id="chrome">
+  <button class="nav-btn" id="prev-btn" aria-label="Previous slide">‹</button>
+  <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+  <div class="slide-counter"><b id="cur-num">01</b> / <span id="total-num">16</span></div>
+  <button class="nav-btn" id="next-btn" aria-label="Next slide">›</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const total = slides.length;
+  let current = 0;
+
+  const progressFill = document.getElementById('progress-fill');
+  const curNum = document.getElementById('cur-num');
+  const totalNum = document.getElementById('total-num');
+  const sectionLabel = document.getElementById('section-label');
+  totalNum.textContent = String(total).padStart(2,'0');
+
+  function pad(n){ return String(n+1).padStart(2,'0'); }
+
+  function restartStagger(slide){
+    // re-trigger the CSS stagger animation each time a slide becomes active
+    const staggerEl = slide.querySelector('.stagger');
+    if(!staggerEl) return;
+    const clone = staggerEl.cloneNode(true);
+    staggerEl.parentNode.replaceChild(clone, staggerEl);
+  }
+
+  function render(newIndex, direction){
+    const prevIndex = current;
+    slides[prevIndex].classList.remove('active');
+    if(direction === 'next'){ slides[prevIndex].classList.add('prev'); }
+    else { slides[prevIndex].classList.remove('prev'); }
+
+    slides.forEach((s,i)=>{ if(i!==newIndex && i!==prevIndex){ s.classList.remove('active','prev'); } });
+
+    current = newIndex;
+    const target = slides[current];
+    target.classList.remove('prev');
+    // force reflow so animation restarts
+    void target.offsetWidth;
+    target.classList.add('active');
+    restartStagger(target);
+
+    progressFill.style.width = ((current+1)/total*100) + '%';
+    curNum.textContent = pad(current);
+    sectionLabel.textContent = target.dataset.section || '';
+  }
+
+  function goTo(index){
+    if(index < 0 || index >= total || index === current) return;
+    render(index, index > current ? 'next' : 'back');
+  }
+
+  document.getElementById('next-btn').addEventListener('click', ()=>goTo(current+1));
+  document.getElementById('prev-btn').addEventListener('click', ()=>goTo(current-1));
+
+  window.addEventListener('keydown', (e)=>{
+    if(e.key === 'ArrowRight' || e.key === 'PageDown'){ goTo(current+1); }
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ goTo(current-1); }
+    else if(e.key === 'Home'){ goTo(0); }
+    else if(e.key === 'End'){ goTo(total-1); }
+  });
+
+  let touchStartX = null;
+  window.addEventListener('touchstart', (e)=>{ touchStartX = e.touches[0].clientX; });
+  window.addEventListener('touchend', (e)=>{
+    if(touchStartX === null) return;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if(Math.abs(dx) > 60){ dx < 0 ? goTo(current+1) : goTo(current-1); }
+    touchStartX = null;
+  });
+
+  // init
+  slides.forEach((s,i)=>{ if(i!==0) s.classList.remove('active'); });
+  progressFill.style.width = (1/total*100) + '%';
+  curNum.textContent = '01';
+  sectionLabel.textContent = slides[0].dataset.section;
+</script>
+
+</body>
+</html>

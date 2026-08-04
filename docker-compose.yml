@@ -1,0 +1,106 @@
+services:
+  app:
+    build:
+      context: .
+    container_name: ivf-trigger-app
+    ports:
+      - "5000:5000"
+    networks:
+      - monitoring
+
+  mlflow:
+    build:
+      context: .
+    container_name: ivf-trigger-mlflow
+    command: mlflow server --backend-store-uri sqlite:////mlflow/mlflow.db --default-artifact-root /mlflow/artifacts --host 0.0.0.0 --port 5000
+    ports:
+      - "5002:5000"
+    volumes:
+      - mlflow-storage:/mlflow
+    networks:
+      - monitoring
+
+  prometheus:
+    image: prom/prometheus:v2.54.0
+    container_name: ivf-trigger-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+    networks:
+      - monitoring
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    container_name: ivf-trigger-grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - grafana-storage:/var/lib/grafana
+    networks:
+      - monitoring
+
+  db:
+    image: postgres:14
+    container_name: ivf-trigger-marquez-db
+    environment:
+      POSTGRES_DB: marquez
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      MARQUEZ_DB: marquez
+      MARQUEZ_USER: marquez
+      MARQUEZ_PASSWORD: marquez
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d marquez"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - ./docker/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
+      - marquez-db-storage:/var/lib/postgresql/data
+    networks:
+      - monitoring
+
+  api:
+    image: marquezproject/marquez:latest
+    container_name: ivf-trigger-marquez
+    depends_on:
+      db:
+        condition: service_healthy
+    links:
+      - "db:postgres"
+    environment:
+      MARQUEZ_PORT: 5000
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      MARQUEZ_DB: marquez
+      MARQUEZ_USER: marquez
+      MARQUEZ_PASSWORD: marquez
+      SEARCH_ENABLED: false
+    ports:
+      - "5001:5000"
+    restart: on-failure
+    networks:
+      - monitoring
+
+networks:
+  monitoring:
+    driver: bridge
+
+volumes:
+  grafana-storage:
+  marquez-db-storage:
+  mlflow-storage:
