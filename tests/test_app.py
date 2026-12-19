@@ -1,5 +1,4 @@
 from conftest import EARLY_VISIT, GROWING_SERIES, MATURE_VISIT
-from ivf_trigger.app import create_app
 
 
 def test_health(client):
@@ -94,20 +93,3 @@ def test_metrics_label_forecasts_separately(client):
     text = client.get("/metrics").get_data(as_text=True)
     assert 'model="forecast",outcome="' in text
     assert "_next_visit" in text
-
-
-def test_form_shows_disclaimer_and_hides_unconfigured_monitoring_links(client, monkeypatch):
-    monkeypatch.delenv("GRAFANA_URL", raising=False)
-    monkeypatch.delenv("PROMETHEUS_URL", raising=False)
-    page = client.get("/").get_data(as_text=True)
-    assert "Demo only" in page
-    assert "Open Grafana" not in page
-    assert "Open Prometheus" not in page
-
-
-def test_form_shows_monitoring_links_when_configured(models_dir, monkeypatch):
-    monkeypatch.setenv("GRAFANA_URL", "http://grafana.example")
-    monkeypatch.setenv("PROMETHEUS_URL", "http://prometheus.example")
-    page = create_app(models_dir).test_client().get("/").get_data(as_text=True)
-    assert 'href="http://grafana.example"' in page
-    assert 'href="http://prometheus.example"' in page

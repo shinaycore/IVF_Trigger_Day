@@ -116,9 +116,8 @@ def create_app(models_dir: str | Path | None = None) -> Flask:
     metrics = Metrics(models)
 
     links = {
-        # Only shown when set (docker compose sets them); hidden on a public deploy.
-        "grafana_url": os.getenv("GRAFANA_URL"),
-        "prometheus_url": os.getenv("PROMETHEUS_URL"),
+        "grafana_url": os.getenv("GRAFANA_URL", "http://localhost:3000"),
+        "prometheus_url": os.getenv("PROMETHEUS_URL", "http://localhost:9090"),
         "metrics_url": "/metrics",
     }
 
