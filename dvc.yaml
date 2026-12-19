@@ -1,27 +1,33 @@
 stages:
   preprocess:
-    cmd: python src/preprocess.py
+    cmd: python -m ivf_trigger.preprocess
     deps:
-      - src/preprocess.py
-      - src/features.py
-      - src/openlineage_utils.py
+      - src/ivf_trigger/preprocess.py
+      - src/ivf_trigger/features.py
       - Dataset/Trigger_day_prediction.csv
     params:
       - preprocess
     outs:
       - Dataset/df_pre_processed.csv
-      - reports/preprocessing_summary.json
+    metrics:
+      - reports/preprocessing_summary.json:
+          cache: false
 
   train:
-    cmd: python src/train.py
+    cmd: python -m ivf_trigger.train
     deps:
-      - src/train.py
-      - src/features.py
-      - src/openlineage_utils.py
+      - src/ivf_trigger/train.py
+      - src/ivf_trigger/inference.py
+      - src/ivf_trigger/features.py
       - Dataset/df_pre_processed.csv
     params:
       - train
     outs:
       - models/tuned_decision_tree.pkl
       - models/tuned_xgboost.pkl
-      - reports/model_comparison.csv
+      - models/next_visit_forecast.pkl
+      - reports/model_comparison.csv:
+          cache: false
+    metrics:
+      - reports/metrics.json:
+          cache: false

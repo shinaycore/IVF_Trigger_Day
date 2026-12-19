@@ -1,0 +1,92 @@
+{
+  "raw_rows": 739,
+  "raw_patient_ids": 164,
+  "ids_normalised": 15,
+  "exact_duplicates_dropped": 7,
+  "conflicting_patient_day_rows_dropped": 0,
+  "constant_fills": {
+    "Age": {
+      "missing": 0,
+      "filled_from_same_patient": 0,
+      "filled_from_global_median": 0,
+      "patients_with_conflicting_values": 0
+    },
+    "AMH (ng/mL)": {
+      "missing": 22,
+      "filled_from_same_patient": 22,
+      "filled_from_global_median": 0,
+      "patients_with_conflicting_values": 0
+    }
+  },
+  "spikes_replaced": [
+    {
+      "patient": "P0009",
+      "day": 10,
+      "column": "Follicle_Count",
+      "original": 55.0,
+      "largest_neighbour": 11.0,
+      "replacement": 11.0
+    },
+    {
+      "patient": "P0018",
+      "day": 6,
+      "column": "Follicle_Count",
+      "original": 55.0,
+      "largest_neighbour": 11.0,
+      "replacement": 11.0
+    },
+    {
+      "patient": "P0133",
+      "day": 7,
+      "column": "Follicle_Count",
+      "original": 55.0,
+      "largest_neighbour": 3.0,
+      "replacement": 3.0
+    },
+    {
+      "patient": "P0028",
+      "day": 9,
+      "column": "Estradiol_pg_mL",
+      "original": 14550.0,
+      "largest_neighbour": 1984.0,
+      "replacement": 1305.0
+    },
+    {
+      "patient": "P0049",
+      "day": 10,
+      "column": "Estradiol_pg_mL",
+      "original": 14220.0,
+      "largest_neighbour": 1149.0,
+      "replacement": 1149.0
+    },
+    {
+      "patient": "P0106",
+      "day": 10,
+      "column": "Estradiol_pg_mL",
+      "original": 22150.0,
+      "largest_neighbour": 1686.0,
+      "replacement": 1686.0
+    }
+  ],
+  "implausible_positives_dropped": [
+    {
+      "patient": "P0020",
+      "day": 6,
+      "avg_follicle_size_mm": 11.8
+    },
+    {
+      "patient": "P0064",
+      "day": 6,
+      "avg_follicle_size_mm": 9.3
+    },
+    {
+      "patient": "P0103",
+      "day": 7,
+      "avg_follicle_size_mm": 11.1
+    }
+  ],
+  "clean_rows": 729,
+  "clean_patients": 150,
+  "positive_rows": 43,
+  "positive_patients": 43
+}

@@ -143,3 +143,14 @@ Thumbs.db
 *.tmp
 *.bak
 *.swp
+# ==========================================
+# Pipeline reports are small and versioned in git (see dvc.yaml)
+# ==========================================
+!reports/
+!reports/*.csv
+!reports/*.json
+.coverage
+coverage.xml
+.pytest_cache/
+.ruff_cache/
+!.env.example

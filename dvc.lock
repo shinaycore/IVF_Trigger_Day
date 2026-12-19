@@ -1,49 +1,94 @@
 schema: '2.0'
 stages:
   preprocess:
-    cmd: python src/preprocess.py
+    cmd: python -m ivf_trigger.preprocess
     deps:
     - path: Dataset/Trigger_day_prediction.csv
       hash: md5
       md5: 0fae3854596a88ea2bdf08419e07bb91
       size: 25483
-    - path: src/preprocess.py
+    - path: src/ivf_trigger/features.py
       hash: md5
-      md5: 5e499b98fb89cdf1532e19acf66f7977
-      size: 990
+      md5: ad4074b72de738ea130a41f945456959
+      size: 2555
+    - path: src/ivf_trigger/preprocess.py
+      hash: md5
+      md5: 59e386571ad3cf500d68e17ed2b5ed4e
+      size: 7141
     params:
       params.yaml:
         preprocess:
           dataset_path: Dataset/Trigger_day_prediction.csv
           output_path: Dataset/df_pre_processed.csv
+          report_path: reports/preprocessing_summary.json
+          spike_rules:
+            Follicle_Count:
+              ratio: 4
+              min_jump: 30
+            Estradiol_pg_mL:
+              ratio: 5
+              min_jump: 5000
+          min_trigger_follicle_mm: 14
     outs:
     - path: Dataset/df_pre_processed.csv
       hash: md5
-      md5: c6ca0d426af352fa8d3160e19d98a0b9
-      size: 43803
+      md5: a5caab7f745e2fff0dc0112cf4de5c89
+      size: 28865
+    - path: reports/preprocessing_summary.json
+      hash: md5
+      md5: 8feb8701f05be6eb771ccdf140edb774
+      size: 2086
   train:
-    cmd: python src/train.py
+    cmd: python -m ivf_trigger.train
     deps:
     - path: Dataset/df_pre_processed.csv
       hash: md5
-      md5: c6ca0d426af352fa8d3160e19d98a0b9
-      size: 43803
-    - path: src/train.py
+      md5: a5caab7f745e2fff0dc0112cf4de5c89
+      size: 28865
+    - path: src/ivf_trigger/features.py
       hash: md5
-      md5: f56cf0fbce13df2c63674f7e6596f19f
-      size: 2414
+      md5: ad4074b72de738ea130a41f945456959
+      size: 2555
+    - path: src/ivf_trigger/inference.py
+      hash: md5
+      md5: bcb0f73f1a371fdc729295761de86984
+      size: 7890
+    - path: src/ivf_trigger/train.py
+      hash: md5
+      md5: 4dea8325fc243d675bab5f3516239dc4
+      size: 16621
     params:
       params.yaml:
         train:
           target_col: Trigger_Recommended (0/1)
+          dataset_path: Dataset/df_pre_processed.csv
+          models_dir: models
+          report_path: reports/model_comparison.csv
+          metrics_path: reports/metrics.json
           test_size: 0.2
           random_state: 42
+          cv_folds: 5
+          cv_repeats: 5
+          threshold_beta: 2
+          experiment_name: IVF Trigger Day Prediction
     outs:
+    - path: models/next_visit_forecast.pkl
+      hash: md5
+      md5: 0d5cd79834862cd39dd3b5bc2bfaba61
+      size: 3067
     - path: models/tuned_decision_tree.pkl
       hash: md5
-      md5: ca2319baa94a34b2668961cae0e36efa
-      size: 2204
+      md5: fbffc965b5ca69f2e5c75b7c9ca50162
+      size: 3569
     - path: models/tuned_xgboost.pkl
       hash: md5
-      md5: 1630679f7ca702c70779aa995fa66246
-      size: 165162
+      md5: 3c53a6d03c93da75bd636474f3616f1f
+      size: 93808
+    - path: reports/metrics.json
+      hash: md5
+      md5: f361ed43e9d429f3c1e42c356a4bc381
+      size: 7753
+    - path: reports/model_comparison.csv
+      hash: md5
+      md5: e614235d8306256b3a1f138aa1973e33
+      size: 3194

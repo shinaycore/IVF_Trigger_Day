@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -c constraints.txt ruff
+      - run: ruff check .
+      - run: ruff format --check .
+
+  pipeline:
+    # Rebuild data and models from the raw file, check they match what is
+    # committed (dvc.lock), then run the tests against them.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: constraints.txt
+      - name: Install
+        run: pip install -c constraints.txt -e ".[train,dev]"
+      - name: Pull data
+        run: dvc pull Dataset/Trigger_day_prediction.csv
+      - name: Reproduce pipeline
+        env:
+          MLFLOW_DISABLED: "true"
+        run: dvc repro --force
+      - name: Metrics changed versus the committed lock file?
+        run: dvc metrics diff --md >> "$GITHUB_STEP_SUMMARY"
+      - name: Test
+        run: pytest --cov --cov-report=term-missing --cov-report=xml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pipeline-outputs
+          path: |
+            models/
+            reports/
+
+  docker:
+    needs: pipeline
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -c constraints.txt dvc
+      - run: dvc pull models/tuned_decision_tree.pkl models/tuned_xgboost.pkl
+      - name: Build image
+        run: docker build -t ivf-trigger:ci .
+      - name: Smoke test the container
+        run: |
+          docker run -d --name app -p 5000:5000 ivf-trigger:ci
+          for i in $(seq 1 30); do curl -fs localhost:5000/healthz && break; sleep 1; done
+          curl -fs -X POST localhost:5000/api/v1/predict \
+            -H 'Content-Type: application/json' \
+            -d '{"age":33,"amh":2.5,"day":11,"follicle_size":18.5,"follicle_count":10,"estradiol":1800,"progesterone":0.6}' \
+            | tee /dev/stderr | grep -q '"trigger_recommended":true'
+          curl -fs -X POST localhost:5000/api/v1/predict/series \
+            -H 'Content-Type: application/json' \
+            -d '{"visits":[{"age":33,"amh":2.5,"day":8,"follicle_size":12,"follicle_count":10,"estradiol":600,"progesterone":0.5},{"age":33,"amh":2.5,"day":9,"follicle_size":14,"follicle_count":10,"estradiol":900,"progesterone":0.5}]}' \
+            | tee /dev/stderr | grep -q '"trigger_likely_next_visit"'
+          curl -fs localhost:5000/metrics | grep -q ivf_predictions_total
+      - if: failure()
+        run: docker logs app

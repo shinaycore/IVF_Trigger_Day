@@ -1,0 +1,64 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ivf-trigger"
+version = "1.0.0"
+license = "MIT"
+license-files = ["LICENSE"]
+description = "Educational ML decision-support demo: predict whether an IVF trigger is recommended at a monitoring visit."
+readme = "README.md"
+requires-python = ">=3.11"
+# Runtime dependencies needed to serve predictions.
+dependencies = [
+    "Flask>=3.1",
+    "gunicorn>=23; sys_platform != 'win32'",
+    "joblib>=1.5",
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "prometheus-client>=0.21",
+    "pydantic>=2.9",
+    "scikit-learn>=1.7",
+    "xgboost>=3.0",
+]
+
+[project.optional-dependencies]
+train = ["mlflow>=3.1", "PyYAML>=6.0"]
+dev = ["dvc>=3.60", "pre-commit>=4.0", "pytest>=8.3", "pytest-cov>=6.0", "ruff>=0.8"]
+notebooks = ["jupyter", "matplotlib", "python-dotenv", "scipy", "seaborn"]
+
+[project.scripts]
+ivf-preprocess = "ivf_trigger.preprocess:main"
+ivf-train = "ivf_trigger.train:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+ivf_trigger = ["templates/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "PL", "RUF"]
+ignore = ["PLR0913", "PLR0917", "PLR2004"]
+
+[tool.ruff.lint.per-file-ignores]
+# Flask app factory: routes are closures over the loaded models.
+"src/ivf_trigger/app.py" = ["PLR0915"]
+"tests/*" = ["PLC0415"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["ivf_trigger", "conftest"]
+
+[tool.coverage.run]
+source = ["ivf_trigger"]

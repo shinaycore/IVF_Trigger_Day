@@ -68,7 +68,7 @@
       },
       "targets": [
         {
-          "expr": "sum(rate(prediction_requests_total[5m]))",
+          "expr": "sum(rate(ivf_predictions_total[5m])) + sum(rate(ivf_prediction_errors_total[5m]))",
           "legendFormat": "Prediction requests / sec",
           "refId": "A"
         }
@@ -148,7 +148,7 @@
       },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, sum(rate(prediction_duration_seconds_bucket[5m])) by (le))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(ivf_prediction_latency_seconds_bucket[5m])))",
           "legendFormat": "95th percentile",
           "refId": "A"
         }
@@ -198,7 +198,7 @@
       },
       "targets": [
         {
-          "expr": "sum(rate(prediction_success_total[5m]))",
+          "expr": "sum(rate(ivf_predictions_total[5m]))",
           "legendFormat": "Successful predictions",
           "refId": "A"
         }
@@ -248,8 +248,8 @@
       },
       "targets": [
         {
-          "expr": "sum(rate(prediction_failure_total[5m]))",
-          "legendFormat": "Failed predictions",
+          "expr": "sum by (reason) (rate(ivf_prediction_errors_total[5m]))",
+          "legendFormat": "{{reason}}",
           "refId": "A"
         }
       ],
@@ -298,13 +298,41 @@
       },
       "targets": [
         {
-          "expr": "sum(rate(trigger_recommended_total[5m]))",
-          "legendFormat": "Trigger recommended",
+          "expr": "sum by (model) (rate(ivf_predictions_total{outcome=\"trigger\"}[5m]))",
+          "legendFormat": "{{model}}",
           "refId": "A"
         }
       ],
       "title": "Trigger Recommended Rate",
       "type": "stat"
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Median predicted probability (drift signal)",
+      "datasource": "Prometheus",
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 16
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.5, sum by (le, model) (rate(ivf_prediction_probability_bucket[1h])))",
+          "legendFormat": "{{model}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      },
+      "options": {}
     }
   ],
   "refresh": "10s",

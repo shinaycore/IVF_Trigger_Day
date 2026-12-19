@@ -2,13 +2,24 @@ preprocess:
   dataset_path: Dataset/Trigger_day_prediction.csv
   output_path: Dataset/df_pre_processed.csv
   report_path: reports/preprocessing_summary.json
+  # A spike is >= ratio x AND >= min_jump above the larger neighbouring visit.
+  spike_rules:
+    Follicle_Count: {ratio: 4, min_jump: 30}
+    Estradiol_pg_mL: {ratio: 5, min_jump: 5000}
+  # Positive labels with a smaller average follicle are treated as label errors.
+  min_trigger_follicle_mm: 14
 
 train:
   target_col: Trigger_Recommended (0/1)
   dataset_path: Dataset/df_pre_processed.csv
   models_dir: models
   report_path: reports/model_comparison.csv
+  metrics_path: reports/metrics.json
   test_size: 0.20
   random_state: 42
   cv_folds: 5
+  # Grouped CV is repeated with this many different patient shuffles.
+  cv_repeats: 5
+  # Threshold is chosen to maximise F-beta; beta > 1 weights recall over precision.
+  threshold_beta: 2
   experiment_name: IVF Trigger Day Prediction

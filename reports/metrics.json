@@ -1,0 +1,258 @@
+{
+  "current_visit": {
+    "split": {
+      "train_patients": 120,
+      "test_patients": 30,
+      "train_rows": 582,
+      "test_rows": 147,
+      "train_positives": 34,
+      "test_positives": 9
+    },
+    "visit": {
+      "Baseline: follicle size only": {
+        "threshold": 17.0,
+        "cv_pr_auc": 0.5543421313761423,
+        "cv_pr_auc_std": 0.0,
+        "test_pr_auc": 0.4561355311355312,
+        "test_roc_auc": 0.9597423510466988,
+        "test_precision": 0.5294117647058824,
+        "test_recall": 1.0,
+        "test_f2": 0.8490566037735849,
+        "test_tp": 9,
+        "test_fp": 8,
+        "test_fn": 0,
+        "test_tn": 130
+      },
+      "Logistic Regression": {
+        "threshold": 0.7889465193160815,
+        "cv_pr_auc": 0.8149225243232745,
+        "cv_pr_auc_std": 0.008355391595951694,
+        "test_pr_auc": 0.8969496552829888,
+        "test_roc_auc": 0.9943639291465379,
+        "test_precision": 0.75,
+        "test_recall": 1.0,
+        "test_f2": 0.9375,
+        "test_tp": 9,
+        "test_fp": 3,
+        "test_fn": 0,
+        "test_tn": 135
+      },
+      "Decision Tree": {
+        "threshold": 0.9605263157894738,
+        "cv_pr_auc": 0.9560290462796519,
+        "cv_pr_auc_std": 0.032951848837951776,
+        "test_pr_auc": 1.0,
+        "test_roc_auc": 1.0,
+        "test_precision": 1.0,
+        "test_recall": 1.0,
+        "test_f2": 1.0,
+        "test_tp": 9,
+        "test_fp": 0,
+        "test_fn": 0,
+        "test_tn": 138
+      },
+      "Random Forest": {
+        "threshold": 0.7266666666666667,
+        "cv_pr_auc": 0.9947486689534353,
+        "cv_pr_auc_std": 0.0046240175888168115,
+        "test_pr_auc": 1.0,
+        "test_roc_auc": 1.0,
+        "test_precision": 1.0,
+        "test_recall": 1.0,
+        "test_f2": 1.0,
+        "test_tp": 9,
+        "test_fp": 0,
+        "test_fn": 0,
+        "test_tn": 138
+      },
+      "XGBoost": {
+        "threshold": 0.8490908741950989,
+        "cv_pr_auc": 0.9902929036345274,
+        "cv_pr_auc_std": 0.013342044651643304,
+        "test_pr_auc": 1.0,
+        "test_roc_auc": 1.0,
+        "test_precision": 1.0,
+        "test_recall": 1.0,
+        "test_f2": 1.0,
+        "test_tp": 9,
+        "test_fp": 0,
+        "test_fn": 0,
+        "test_tn": 138
+      }
+    }
+  },
+  "next_visit": {
+    "split": {
+      "train_patients": 120,
+      "test_patients": 30,
+      "train_rows": 462,
+      "test_rows": 117,
+      "train_positives": 34,
+      "test_positives": 9
+    },
+    "visit": {
+      "Baseline: follicle size only": {
+        "threshold": 14.7,
+        "cv_pr_auc": 0.33113760684664506,
+        "cv_pr_auc_std": 0.0,
+        "test_pr_auc": 0.3498677248677249,
+        "test_roc_auc": 0.9151234567901234,
+        "test_precision": 0.32,
+        "test_recall": 0.8888888888888888,
+        "test_f2": 0.6557377049180327,
+        "test_tp": 8,
+        "test_fp": 17,
+        "test_fn": 1,
+        "test_tn": 91
+      },
+      "Logistic Regression": {
+        "threshold": 0.5742819206959888,
+        "cv_pr_auc": 0.5185661104109309,
+        "cv_pr_auc_std": 0.010193363095724238,
+        "test_pr_auc": 0.49308143547273975,
+        "test_roc_auc": 0.934156378600823,
+        "test_precision": 0.38095238095238093,
+        "test_recall": 0.8888888888888888,
+        "test_f2": 0.7017543859649122,
+        "test_tp": 8,
+        "test_fp": 13,
+        "test_fn": 1,
+        "test_tn": 95
+      },
+      "Decision Tree": {
+        "threshold": 0.38775510204081626,
+        "cv_pr_auc": 0.41114994005901434,
+        "cv_pr_auc_std": 0.05129789092655091,
+        "test_pr_auc": 0.426946691652574,
+        "test_roc_auc": 0.8858024691358024,
+        "test_precision": 0.36363636363636365,
+        "test_recall": 0.8888888888888888,
+        "test_f2": 0.6896551724137931,
+        "test_tp": 8,
+        "test_fp": 14,
+        "test_fn": 1,
+        "test_tn": 94
+      },
+      "Random Forest": {
+        "threshold": 0.21,
+        "cv_pr_auc": 0.477183948654475,
+        "cv_pr_auc_std": 0.03650372132812005,
+        "test_pr_auc": 0.7845242519155564,
+        "test_roc_auc": 0.9639917695473251,
+        "test_precision": 0.36,
+        "test_recall": 1.0,
+        "test_f2": 0.7377049180327869,
+        "test_tp": 9,
+        "test_fp": 16,
+        "test_fn": 0,
+        "test_tn": 92
+      },
+      "XGBoost": {
+        "threshold": 0.0487695150077343,
+        "cv_pr_auc": 0.4977613167347574,
+        "cv_pr_auc_std": 0.037142810381510426,
+        "test_pr_auc": 0.5858906646700976,
+        "test_roc_auc": 0.9454732510288065,
+        "test_precision": 0.34615384615384615,
+        "test_recall": 1.0,
+        "test_f2": 0.7258064516129032,
+        "test_tp": 9,
+        "test_fp": 17,
+        "test_fn": 0,
+        "test_tn": 91
+      }
+    },
+    "visit+trend": {
+      "Baseline: follicle size only": {
+        "threshold": 14.7,
+        "cv_pr_auc": 0.33113760684664506,
+        "cv_pr_auc_std": 0.0,
+        "test_pr_auc": 0.3498677248677249,
+        "test_roc_auc": 0.9151234567901234,
+        "test_precision": 0.32,
+        "test_recall": 0.8888888888888888,
+        "test_f2": 0.6557377049180327,
+        "test_tp": 8,
+        "test_fp": 17,
+        "test_fn": 1,
+        "test_tn": 91
+      },
+      "Logistic Regression": {
+        "threshold": 0.6275177885592051,
+        "cv_pr_auc": 0.49627684172138364,
+        "cv_pr_auc_std": 0.015175953346494606,
+        "test_pr_auc": 0.4956193588546529,
+        "test_roc_auc": 0.9393004115226337,
+        "test_precision": 0.4,
+        "test_recall": 0.8888888888888888,
+        "test_f2": 0.7142857142857143,
+        "test_tp": 8,
+        "test_fp": 12,
+        "test_fn": 1,
+        "test_tn": 96
+      },
+      "Decision Tree": {
+        "threshold": 0.40140023337222874,
+        "cv_pr_auc": 0.3869579791515504,
+        "cv_pr_auc_std": 0.0817940050986595,
+        "test_pr_auc": 0.4538224121557455,
+        "test_roc_auc": 0.8420781893004115,
+        "test_precision": 0.3888888888888889,
+        "test_recall": 0.7777777777777778,
+        "test_f2": 0.6481481481481481,
+        "test_tp": 7,
+        "test_fp": 11,
+        "test_fn": 2,
+        "test_tn": 97
+      },
+      "Random Forest": {
+        "threshold": 0.47201787360354247,
+        "cv_pr_auc": 0.5179484649890858,
+        "cv_pr_auc_std": 0.015339348002821359,
+        "test_pr_auc": 0.7496781168607796,
+        "test_roc_auc": 0.9629629629629629,
+        "test_precision": 0.391304347826087,
+        "test_recall": 1.0,
+        "test_f2": 0.7627118644067796,
+        "test_tp": 9,
+        "test_fp": 14,
+        "test_fn": 0,
+        "test_tn": 94
+      },
+      "XGBoost": {
+        "threshold": 0.6549571752548218,
+        "cv_pr_auc": 0.5031194404712533,
+        "cv_pr_auc_std": 0.053847149353535885,
+        "test_pr_auc": 0.6983193382085151,
+        "test_roc_auc": 0.9639917695473251,
+        "test_precision": 0.6,
+        "test_recall": 0.6666666666666666,
+        "test_f2": 0.6521739130434783,
+        "test_tp": 6,
+        "test_fp": 4,
+        "test_fn": 3,
+        "test_tn": 104
+      }
+    }
+  },
+  "served": {
+    "dt": {
+      "task": "current_visit",
+      "features": "visit",
+      "model": "Decision Tree",
+      "cv_pr_auc": 0.9560290462796519
+    },
+    "xgb": {
+      "task": "current_visit",
+      "features": "visit",
+      "model": "XGBoost",
+      "cv_pr_auc": 0.9902929036345274
+    },
+    "forecast": {
+      "task": "next_visit",
+      "features": "visit",
+      "model": "Logistic Regression",
+      "cv_pr_auc": 0.5185661104109309
+    }
+  }
+}

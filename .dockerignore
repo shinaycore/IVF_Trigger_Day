@@ -1,23 +1,9 @@
-# Virtual environments
-.venv/
-venv/
-
-# Python
-__pycache__/
-*.py[cod]
-
-.git/
-.vscode/
-.idea/
-
-# Jupyter
-*.ipynb
-
-# MLflow
-mlruns/
-mlflow.db
-
-# Project artifacts
-Dataset/
-plots/
-logs/
+# Only pyproject.toml, constraints.txt, README.md, src/ and models/ are needed.
+*
+!pyproject.toml
+!constraints.txt
+!README.md
+!src/
+!models/
+**/__pycache__
+**/*.py[cod]
