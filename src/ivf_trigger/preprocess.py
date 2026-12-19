@@ -166,7 +166,7 @@ def main(argv: list[str] | None = None) -> None:
 
     out = Path(params["output_path"])
     out.parent.mkdir(parents=True, exist_ok=True)
-    df.to_csv(out, index=False)
+    df.to_csv(out, index=False, lineterminator="\n")  # same bytes on every OS
 
     report_path = Path(params["report_path"])
     report_path.parent.mkdir(parents=True, exist_ok=True)

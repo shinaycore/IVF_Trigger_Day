@@ -420,7 +420,7 @@ def main(argv: list[str] | None = None) -> None:
     results = results[first + [c for c in results.columns if c not in first]]
     report_path = Path(params["report_path"])
     report_path.parent.mkdir(parents=True, exist_ok=True)
-    results.to_csv(report_path, index=False, float_format="%.4f")
+    results.to_csv(report_path, index=False, float_format="%.4f", lineterminator="\n")
     Path(params["metrics_path"]).write_text(json.dumps(metrics, indent=2) + "\n")
 
     pd.set_option("display.width", 220)

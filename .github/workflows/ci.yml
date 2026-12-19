@@ -35,7 +35,7 @@ jobs:
       - name: Install
         run: pip install -c constraints.txt -e ".[train,dev]"
       - name: Pull data
-        run: dvc pull Dataset/Trigger_day_prediction.csv
+        run: dvc pull Dataset/Trigger_day_prediction.csv.dvc
       - name: Reproduce pipeline
         env:
           MLFLOW_DISABLED: "true"
@@ -60,7 +60,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -c constraints.txt dvc
-      - run: dvc pull models/tuned_decision_tree.pkl models/tuned_xgboost.pkl
+      - run: dvc pull models/tuned_decision_tree.pkl models/tuned_xgboost.pkl models/next_visit_forecast.pkl
       - name: Build image
         run: docker build -t ivf-trigger:ci .
       - name: Smoke test the container
