@@ -1,3 +1,6 @@
+# DVC store files are content-addressed and read-only: hooks must never rewrite them.
+exclude: ^dvc-storage/
+
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0

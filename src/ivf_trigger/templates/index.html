@@ -277,6 +277,9 @@
     padding-top: 16px;
   }
 
+  .notice { background: rgba(241,250,140,0.08); border: 1px solid #F1FA8C; color: #F8F8F2;
+            border-radius: 12px; padding: 12px 16px; margin-bottom: 20px; font-size: 14px; line-height: 1.5; }
+  .notice a { color: #8BE9FD; }
   @media (max-width: 640px) {
     .grid { grid-template-columns: 1fr; }
     .actions { flex-direction: column; }
@@ -291,6 +294,12 @@
     <h1>🧬 IVF Trigger Day Prediction</h1>
     <p>Machine learning decision-support dashboard</p>
   </header>
+
+  <div class="notice" role="note">
+    <strong>Demo only.</strong> An educational portfolio project trained on a small, likely synthetic dataset.
+    Not a medical device; do not use it for clinical decisions.
+    <a href="https://github.com/shinaycore/IVF_Trigger_Day">Source and model card</a>
+  </div>
 
   <main class="card">
 
@@ -410,6 +419,7 @@ gap:15px;
 margin-top:20px;
 ">
 
+{% if grafana_url %}
 <a href="{{ grafana_url }}"
 target="_blank"
 style="
@@ -424,7 +434,9 @@ font-size:17px;
 ">
 📈 Open Grafana Dashboard
 </a>
+{% endif %}
 
+{% if prometheus_url %}
 <a href="{{ prometheus_url }}"
 target="_blank"
 style="
@@ -439,6 +451,7 @@ font-size:17px;
 ">
 🔍 Open Prometheus
 </a>
+{% endif %}
 
 <a href="{{ metrics_url }}"
 target="_blank"

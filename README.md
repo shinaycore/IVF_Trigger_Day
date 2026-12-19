@@ -104,6 +104,18 @@ docker compose up --build
 
 To log training runs to the MLflow container, set `MLFLOW_TRACKING_URI=http://localhost:5002` before `dvc repro`. Without it, runs go to a local `mlflow.db`. `MLFLOW_DISABLED=true` turns tracking off.
 
+## Deployment
+
+CI builds the image, smoke-tests it with the limits of a Render free instance (512 MB RAM, 0.1 CPU, `PORT=10000`), and only then pushes it to the GitHub Container Registry as `ghcr.io/shinaycore/ivf_trigger_day` (tagged `latest` and with the commit SHA). The public deploy runs that tested image; Prometheus, Grafana and MLflow stay local, so their links are hidden unless `GRAFANA_URL` and `PROMETHEUS_URL` are set.
+
+To deploy on [Render](https://render.com):
+
+1. Make the package public once: GitHub → your profile → **Packages** → `ivf_trigger_day` → **Package settings** → **Change visibility** → Public.
+2. In Render, choose **New → Blueprint**, select this repository, and apply `render.yaml`. It creates a free web service from the image, with a health check on `/healthz`.
+3. Optional, for automatic deploys: copy the service's **Deploy Hook** URL (Settings) into a GitHub repository secret named `RENDER_DEPLOY_HOOK_URL`. CI then redeploys after each green build on `main`, pinned to that commit's image. Without it, use **Manual Deploy → Deploy latest reference** in Render.
+
+A free instance sleeps after 15 minutes without traffic, and the first request after that takes about a minute while it starts and loads the models.
+
 ## API
 
 Score one visit:
@@ -194,6 +206,7 @@ docs/              model card and project slides
 reports/           metrics and cleaning report written by the pipeline
 grafana/, prometheus.yml, docker-compose.yml   monitoring stack
 dvc.yaml, params.yaml, dvc.lock                pipeline definition and lock
+Dockerfile, render.yaml                        container image and Render deployment
 ```
 
 ## Design decisions
